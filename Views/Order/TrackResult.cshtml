@@ -1,0 +1,47 @@
+@model TrackResultViewModel
+@{
+    ViewData["Title"] = "Sipariş Durumu";
+}
+
+<div class="auth-layout wide">
+    <section class="panel">
+        <span class="eyebrow">Sipariş @Model.OrderCode</span>
+        <h1 class="panel-title">Merhaba @Model.CustomerName</h1>
+
+        <div class="status-hero tone-@Model.StatusTone">
+            <small>Güncel durum</small>
+            <strong>@Model.StatusText</strong>
+            <span>@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm") itibarıyla</span>
+        </div>
+
+        <div class="order-items">
+            @foreach (var item in Model.Items)
+            {
+                <div class="order-item">
+                    <div>
+                        <strong>@item.Quantity x @item.Name</strong>
+                        @if (!string.IsNullOrWhiteSpace(item.Summary))
+                        {
+                            <p>@item.Summary</p>
+                        }
+                    </div>
+                    <span>@item.LineTotal.ToString("0.##") ₺</span>
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.Note))
+            {
+                <p class="note-box"><strong>Notunuz:</strong> @Model.Note</p>
+            }
+        </div>
+
+        <div class="summary-row total">
+            <span>Toplam</span>
+            <strong>@Model.Total.ToString("0.##") ₺</strong>
+        </div>
+
+        <div class="success-actions">
+            <a class="btn-warm" asp-action="Track">Başka sipariş sorgula</a>
+            <a class="btn-ghost" asp-controller="Home" asp-action="Index">Ana sayfaya dön</a>
+        </div>
+    </section>
+</div>

@@ -1,0 +1,33 @@
+@model TrackFormViewModel
+@{
+    ViewData["Title"] = "Sipariş Takip";
+}
+
+<div class="auth-layout">
+    <section class="panel">
+        <span class="eyebrow">Takip</span>
+        <h1 class="panel-title">Siparişin nerede?</h1>
+        <p class="panel-text">Sipariş kodunuzu ve siparişte kullandığınız e-posta adresini girin.</p>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Error))
+        {
+            <div class="notice notice-danger">@Model.Error</div>
+        }
+
+        <form asp-action="Track" method="post" class="form-stack">
+            <div class="field">
+                <label asp-for="OrderCode">Sipariş Kodu</label>
+                <input asp-for="OrderCode" class="input" placeholder="AD-XXXXX" autocomplete="off" />
+            </div>
+
+            <div class="field">
+                <label asp-for="CustomerEmail">E-posta</label>
+                <input asp-for="CustomerEmail" class="input" type="email" autocomplete="email" placeholder="ornek@eposta.com" />
+            </div>
+
+            <button type="submit" class="btn-warm w-100">Siparişi Göster</button>
+        </form>
+
+        <p class="subtle">Sipariş kodunuzu kaybettiyseniz doğrulama e-postanızda bulabilirsiniz.</p>
+    </section>
+</div>

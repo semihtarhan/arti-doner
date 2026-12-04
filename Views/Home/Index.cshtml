@@ -1,8 +1,136 @@
-﻿@{
-    ViewData["Title"] = "Home Page";
+﻿@model HomeViewModel
+@{
+    ViewData["Title"] = "Tavuk Döner";
+    var categoryIcons = new Dictionary<string, string>
+    {
+        ["Döner"] = "🌯",
+        ["Menü"] = "🍟",
+        ["Tabak"] = "🍽️",
+        ["Çorba"] = "🥣",
+        ["Yan Ürün"] = "🍟",
+        ["İçecek"] = "🥤"
+    };
 }
 
-<div class="text-center">
-    <h1 class="display-4">Welcome</h1>
-    <p>Learn about <a href="https://learn.microsoft.com/aspnet/core">building Web apps with ASP.NET Core</a>.</p>
-</div>
+<section class="hero">
+    <div class="hero-copy">
+        <span class="eyebrow">Tavuk Döner · Gel-Al</span>
+        <h1>Sıcak döner,<br />kapıda değil, tezgahta.</h1>
+        <p class="hero-text">
+            Artı Döner'de her sipariş taze hazırlanır. Menünü seç, içeriğini istediğin gibi düzenle,
+            gel-al saatinde tezgahtan al.
+        </p>
+
+        <div class="status-row">
+            <div class="status-pill tone-@Model.DonerStatusTone">
+                <span class="status-dot"></span>
+                <div>
+                    <small>Döner Durumu</small>
+                    <strong>@Model.DonerStatusText</strong>
+                </div>
+            </div>
+            <div class="status-pill tone-@Model.CrowdStatusTone">
+                <span class="status-dot"></span>
+                <div>
+                    <small>Yoğunluk</small>
+                    <strong>@Model.CrowdStatusText</strong>
+                </div>
+            </div>
+        </div>
+
+        <div class="hero-actions">
+            <a class="btn-warm" href="#menu">Menüyü Gör</a>
+            <a class="btn-ghost" asp-controller="Order" asp-action="Track">Siparişimi Takip Et</a>
+        </div>
+    </div>
+    <div class="hero-badge">
+        <span class="hero-badge-plus">+</span>
+        <span>Gel-Al</span>
+    </div>
+</section>
+
+<section id="menu" class="menu-section">
+    <div class="section-head">
+        <div>
+            <span class="eyebrow">Menü</span>
+            <h2>Ne yersin?</h2>
+        </div>
+        <p class="section-note">Fiyatlar sunucuda güncel menüden hesaplanır. İçerik değişiklikleri ücretsizdir.</p>
+    </div>
+
+    @if (Model.Categories.Count == 0)
+    {
+        <p class="empty-state">Menü şu anda hazırlanıyor. Lütfen daha sonra tekrar bakın.</p>
+    }
+
+    @foreach (var category in Model.Categories)
+    {
+        <div class="category-block">
+            <h3 class="category-title">
+                <span>@(categoryIcons.TryGetValue(category.Category, out var icon) ? icon : "🍴")</span>
+                @category.Category
+            </h3>
+
+            <div class="menu-grid">
+                @foreach (var item in category.Items)
+                {
+                    <article class="menu-card">
+                        <div class="menu-card-head">
+                            <div>
+                                <h4>@item.Name</h4>
+                                @if (!string.IsNullOrWhiteSpace(item.Description))
+                                {
+                                    <p>@item.Description</p>
+                                }
+                            </div>
+                            <span class="price">@item.BasePrice.ToString("0.##") ₺</span>
+                        </div>
+
+                        <form asp-controller="Order" asp-action="Add" method="post" class="add-form">
+                            <input type="hidden" name="menuItemId" value="@item.Id" />
+
+                            @if (item.Ingredients.Count > 0)
+                            {
+                                <details class="ingredients">
+                                    <summary>İçeriği düzenle <span class="summary-hint">(varsayılan seçili)</span></summary>
+                                    <div class="chips">
+                                        @foreach (var ingredient in item.Ingredients)
+                                        {
+                                            <label class="chip">
+                                                <input type="checkbox" name="ingredientIds" value="@ingredient.Id" checked="@ingredient.IsDefault" />
+                                                <span>@ingredient.Name</span>
+                                            </label>
+                                        }
+                                    </div>
+                                </details>
+                            }
+
+                            <div class="add-row">
+                                <label class="qty">
+                                    <span>Adet</span>
+                                    <input type="number" name="quantity" value="1" min="1" max="10" />
+                                </label>
+                                <button type="submit" class="btn-add">Sepete Ekle</button>
+                            </div>
+                        </form>
+                    </article>
+                }
+            </div>
+        </div>
+    }
+</section>
+
+<section class="info-strip">
+    <div>
+        <strong>Sadece gel-al</strong>
+        <p>Kurye yok, adres yok. Siparişiniz hazır olduğunda tezgahtan teslim alırsınız.</p>
+    </div>
+    <div>
+        <strong>E-posta doğrulama</strong>
+        <p>Siparişiniz, e-postanıza gelen 6 haneli kod doğrulanmadan mutfağa düşmez.</p>
+    </div>
+    <div>
+        <strong>Güncel fiyat</strong>
+        <p>Toplam tutar her zaman sunucuda, güncel menü fiyatlarından hesaplanır.</p>
+    </div>
+</section>

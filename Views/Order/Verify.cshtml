@@ -1,0 +1,63 @@
+@model VerifyViewModel
+@{
+    ViewData["Title"] = "E-posta Doğrulama";
+}
+
+<div class="auth-layout">
+    <section class="panel">
+        <span class="eyebrow">Doğrulama</span>
+        <h1 class="panel-title">Kodunuzu girin</h1>
+        <p class="panel-text">
+            <strong>@Model.MaskedEmail</strong> adresine 6 haneli bir doğrulama kodu gönderdik.
+            Sipariş kodu: <strong>@Model.OrderCode</strong>
+        </p>
+
+        @if (!string.IsNullOrWhiteSpace(Model.DevCode))
+        {
+            <div class="dev-code">
+                <span>Geliştirme modu · test kodu</span>
+                <strong>@Model.DevCode</strong>
+                <small>SMTP yapılandırılmadığı için e-posta konsola yazıldı. Canlıda bu kutu görünmez.</small>
+            </div>
+        }
+
+        <form asp-action="Verify" method="post" class="form-stack">
+            <input type="hidden" asp-for="OrderCode" />
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+            <div class="field">
+                <label asp-for="Code">Doğrulama Kodu</label>
+                <input asp-for="Code" class="input code-input" inputmode="numeric" autocomplete="one-time-code"
+                       maxlength="6" pattern="\d{6}" placeholder="000000" autofocus />
+                <span asp-validation-for="Code" class="field-error"></span>
+            </div>
+
+            <button type="submit" class="btn-warm w-100">Doğrula ve Siparişi Gönder</button>
+        </form>
+
+        <div class="verify-meta">
+            <span>Kalan deneme: @Model.RemainingAttempts</span>
+            @if (Model.Expired)
+            {
+                <span class="warning-text">Kodun süresi doldu, yenisini isteyin.</span>
+            }
+        </div>
+
+        <form asp-action="Resend" method="post" class="resend-form">
+            <input type="hidden" name="orderCode" value="@Model.OrderCode" />
+            <button type="submit" class="btn-ghost w-100" @(Model.SecondsUntilResend > 0 ? "disabled" : null)>
+                @(Model.SecondsUntilResend > 0
+                    ? $"Yeni kod için {Model.SecondsUntilResend} sn bekleyin"
+                    : "Kodu yeniden gönder")
+            </button>
+        </form>
+
+        <p class="subtle">
+            Sipariş özeti: @Model.ItemCount ürün · @Model.Total.ToString("0.##") ₺
+        </p>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

@@ -1,0 +1,103 @@
+@model CartView
+@{
+    ViewData["Title"] = "Sepetim";
+}
+
+<div class="page-head">
+    <span class="eyebrow">Gel-Al</span>
+    <h1>Sepetim</h1>
+    <p>Ürünleri kontrol et, adetleri güncelle, sonra devam et.</p>
+</div>
+
+@if (Model.IsEmpty)
+{
+    <div class="empty-state">
+        <p>Sepetiniz henüz boş.</p>
+        <a class="btn-warm" asp-controller="Home" asp-action="Index" asp-fragment="menu">Menüye git</a>
+    </div>
+}
+else
+{
+    <div class="cart-layout">
+        <div class="cart-lines">
+            @foreach (var line in Model.Lines)
+            {
+                <article class="cart-line @(line.IsAvailable ? "" : "is-unavailable")">
+                    <div class="cart-line-main">
+                        <div>
+                            <h3>@line.Name</h3>
+                            <p class="unit-price">@line.UnitPrice.ToString("0.##") ₺ / adet</p>
+
+                            @if (line.Extras.Count > 0 || line.Removed.Count > 0)
+                            {
+                                <div class="line-tags">
+                                    @foreach (var extra in line.Extras)
+                                    {
+                                        <span class="tag tag-add">+ @extra</span>
+                                    }
+                                    @foreach (var removed in line.Removed)
+                                    {
+                                        <span class="tag tag-remove">− @removed</span>
+                                    }
+                                </div>
+                            }
+
+                            @if (!line.IsAvailable)
+                            {
+                                <p class="warning-text">Bu ürün artık satışta değil. Siparişe eklenmez, sepetten çıkarın.</p>
+                            }
+                        </div>
+
+                        <div class="cart-line-side">
+                            <strong class="line-total">@line.LineTotal.ToString("0.##") ₺</strong>
+
+                            <div class="line-actions">
+                                <form asp-action="UpdateQuantity" method="post" class="qty-form">
+                                    <input type="hidden" name="lineId" value="@line.Source.Id" />
+                                    <label class="qty">
+                                        <span>Adet</span>
+                                        <input type="number" name="quantity" value="@line.Quantity" min="0" max="10" />
+                                    </label>
+                                    <button type="submit" class="btn-mini">Güncelle</button>
+                                </form>
+
+                                <form asp-action="Remove" method="post">
+                                    <input type="hidden" name="lineId" value="@line.Source.Id" />
+                                    <button type="submit" class="btn-link-danger">Çıkar</button>
+                                </form>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            }
+        </div>
+
+        <aside class="cart-summary">
+            <h3>Sipariş Özeti</h3>
+            <div class="summary-row">
+                <span>Ürün adedi</span>
+                <strong>@Model.Count</strong>
+            </div>
+            <div class="summary-row">
+                <span>Ara toplam</span>
+                <strong>@Model.Total.ToString("0.##") ₺</strong>
+            </div>
+            <div class="summary-row total">
+                <span>Toplam</span>
+                <strong>@Model.Total.ToString("0.##") ₺</strong>
+            </div>
+
+            @if (Model.HasUnavailable)
+            {
+                <p class="warning-text">Devam etmeden önce satışta olmayan ürünleri çıkarın.</p>
+                <button class="btn-add btn-disabled" type="button" disabled>Devam Et</button>
+            }
+            else
+            {
+                <a class="btn-warm w-100" asp-action="Checkout">Devam Et</a>
+            }
+
+            <a class="btn-ghost w-100 mt-2" asp-controller="Home" asp-action="Index" asp-fragment="menu">Menüye dön</a>
+        </aside>
+    </div>
+}

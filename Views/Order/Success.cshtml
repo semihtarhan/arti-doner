@@ -1,0 +1,65 @@
+@model ArtiDoner.Models.Entities.PickupOrder
+@{
+    ViewData["Title"] = "Sipariş Onayı";
+}
+
+<div class="success-layout">
+    <section class="panel success-panel">
+        <div class="success-icon">✓</div>
+        <span class="eyebrow">Doğrulandı</span>
+        <h1 class="panel-title">Siparişiniz mutfakta!</h1>
+        <p class="panel-text">
+            Teşekkürler <strong>@Model.CustomerName</strong>. Siparişiniz e-posta ile doğrulandı ve mutfağa iletildi.
+            Hazır olduğunda tezgahtan teslim alabilirsiniz.
+        </p>
+
+        <div class="order-code-box">
+            <span>Sipariş Kodunuz</span>
+            <strong>@Model.OrderCode</strong>
+            <small>Bu kodu ve e-postanızı kullanarak siparişinizi takip edebilirsiniz.</small>
+        </div>
+
+        <div class="summary-row">
+            <span>Durum</span>
+            <span class="badge-tone tone-@Model.Status.Tone()">@Model.Status.GetDescription()</span>
+        </div>
+        <div class="summary-row">
+            <span>Teslim</span>
+            <strong>Gel-Al</strong>
+        </div>
+        <div class="summary-row">
+            <span>Sipariş zamanı</span>
+            <strong>@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</strong>
+        </div>
+
+        <div class="order-items">
+            @foreach (var item in Model.Items)
+            {
+                <div class="order-item">
+                    <div>
+                        <strong>@item.Quantity x @item.MenuItemNameSnapshot</strong>
+                        @if (!string.IsNullOrWhiteSpace(item.AddOnsSummarySnapshot))
+                        {
+                            <p>@item.AddOnsSummarySnapshot</p>
+                        }
+                    </div>
+                    <span>@item.LineTotal.ToString("0.##") ₺</span>
+                </div>
+            }
+            @if (!string.IsNullOrWhiteSpace(Model.CustomerNote))
+            {
+                <p class="note-box"><strong>Notunuz:</strong> @Model.CustomerNote</p>
+            }
+        </div>
+
+        <div class="summary-row total">
+            <span>Toplam (teslimde ödeme)</span>
+            <strong>@Model.TotalPrice.ToString("0.##") ₺</strong>
+        </div>
+
+        <div class="success-actions">
+            <a class="btn-warm" asp-action="Track">Sipariş Takibi</a>
+            <a class="btn-ghost" asp-controller="Home" asp-action="Index">Ana sayfaya dön</a>
+        </div>
+    </section>
+</div>

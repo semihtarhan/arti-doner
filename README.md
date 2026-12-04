@@ -6,8 +6,9 @@ Artı Döner için ASP.NET Core MVC tabanlı, Gel-Al sipariş akışına sahip w
 
 - .NET 10 / ASP.NET Core MVC (Razor Views)
 - PostgreSQL 17 + Entity Framework Core 10 (Npgsql)
-- Cookie Authentication (esnaf paneli)
-- Bootstrap 5, mobil öncelikli özel tema
+- Cookie Authentication (esnaf paneli — Faz 3)
+- Bootstrap 5, mobil öncelikli sıcak esnaf teması
+- MailKit (SMTP) + geliştirme için konsol e-posta göndericisi
 - Docker + Render (yayın)
 
 ## Yerel Kurulum
@@ -29,15 +30,18 @@ Sonraki açılışlarda:
 docker start arti-doner-db
 ```
 
-### 2. Bağlantı dizesi (user-secrets)
+### 2. Gizli ayarlar (user-secrets)
 
 ```powershell
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" `
   "Host=localhost;Port=5433;Database=arti_doner;Username=postgres;Password=<GUCLU_SIFRE>"
+
+dotnet user-secrets set "Verification:Pepper" "<en az 32 karakterlik rastgele değer>"
 ```
 
-Bağlantı dizesi repoya yazılmaz; `dotnet user-secrets` deposunda tutulur.
-Yayında aynı değer `ConnectionStrings__DefaultConnection` ortam değişkeniyle verilir.
+> `Verification:Pepper`, 6 haneli doğrulama kodlarının HMAC anahtarıdır. Repoya yazılmaz.
+> Geliştirmede boş bırakılırsa geçici bir anahtar üretilir ve uygulama yeniden başlayınca
+> eski kodlar geçersiz olur. Canlıda zorunludur.
 
 ### 3. Veritabanı ve çalıştırma
 
@@ -47,8 +51,43 @@ dotnet ef database update
 dotnet run
 ```
 
+→ http://localhost:5006
+
 Uygulama açılışta bekleyen migration'ları uygular ve veritabanı boşsa başlangıç verisini ekler
 (23 menü ürünü, 8 içerik, dükkan durumu). Mevcut veri asla ezilmez.
+
+## Ortam Değişkenleri (Canlı)
+
+Render'da `:` yerine `__` kullanılır.
+
+| Anahtar | Açıklama |
+|---|---|
+| `ConnectionStrings__DefaultConnection` | PostgreSQL bağlantı dizesi |
+| `Verification__Pepper` | Kod hash anahtarı (zorunlu, ≥32 karakter) |
+| `Verification__ExpiryMinutes` | Kod geçerlilik süresi (varsayılan 10) |
+| `Verification__MaxAttempts` | Maksimum yanlış deneme (varsayılan 5) |
+| `Verification__ResendCooldownSeconds` | Yeniden gönderme beklemesi (varsayılan 60) |
+| `Verification__MaxResendsPerHour` | Saatlik yeniden gönderme limiti (varsayılan 3) |
+| `Smtp__Host` | SMTP sunucusu; boşsa sadece Development'ta konsola yazar |
+| `Smtp__Port` | Varsayılan 587 |
+| `Smtp__UseStartTls` | `true` / `false` |
+| `Smtp__User`, `Smtp__Password` | SMTP kimlik bilgileri |
+| `Smtp__FromAddress`, `Smtp__FromName` | Gönderici adresi ve adı |
+
+## Sipariş Akışı
+
+1. Müşteri menüden ürün seçer, içerikleri (patates, domates, turşu, soğan, soslar) ekler/çıkarır.
+2. Sepet session'da tutulur; **fiyat her zaman sunucuda DB'den hesaplanır**, istemciden fiyat kabul edilmez.
+3. Checkout'ta ad soyad, e-posta ve sipariş notu alınır; sipariş `PendingVerification` olarak kaydedilir.
+4. 6 haneli kod e-postayla gönderilir; veritabanında HMAC-SHA256 ile hash'lenmiş tutulur.
+   - 10 dakika geçerlilik, 5 yanlış deneme, 60 sn yeniden gönderme beklemesi, saatte en fazla 3 yeniden gönderme.
+5. Kod doğruysa sipariş `Received` olur ve ancak o zaman esnaf paneline düşer.
+6. Müşteri sipariş kodunu ve e-postasını girerek durum takibi yapabilir.
+
+### Geliştirme modunda e-posta
+
+`Smtp:Host` boşken e-posta konsola yazılır ve doğrulama ekranında **"Geliştirme modu · test kodu"**
+kutusunda gösterilir. Canlıda bu kutu görünmez; SMTP zorunludur.
 
 ## Klasör Yapısı
 
@@ -57,13 +96,18 @@ Data/                  DonerDbContext, SeedData, DesignTimeDbContextFactory
 Migrations/            EF Core migration'ları
 Models/Entities/       ShopStatus, MenuItem, Ingredient, PickupOrder...
 Models/Enums/          DonerStatus, CrowdStatus, OrderStatus, OrderType
-Controllers/           Home (Faz 2'de Order, Verify, Admin eklenecek)
-Views/                 Razor görünümleri
+Models/ViewModels/     Ana sayfa, sepet, checkout, doğrulama, takip
+Models/Cart/           Session sepet modeli
+Options/               VerificationOptions, SmtpOptions
+Services/              CartService, OrderService, VerificationCodeService,
+                       EmailSender'lar, bekleyen sipariş temizliği
+Controllers/           Home, Order
+Views/                 Home, Order, Shared
 ```
 
 ## Yol Haritası
 
 - [x] Faz 1 — Entity'ler, DbContext, migration, seed
-- [ ] Faz 2 — Ana sayfa, sepet, Gel-Al siparişi, e-posta doğrulama
+- [x] Faz 2 — Ana sayfa, sepet, Gel-Al siparişi, e-posta doğrulama
 - [ ] Faz 3 — Esnaf girişi, sipariş yönetimi, dükkan durumu, menü/içerik CRUD
 - [ ] Faz 4 — Dockerfile, Render yayını, ortam değişkenleri

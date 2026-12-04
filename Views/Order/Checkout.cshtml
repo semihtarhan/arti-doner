@@ -1,0 +1,78 @@
+@model CheckoutViewModel
+@{
+    ViewData["Title"] = "Sipariş Bilgileri";
+}
+
+<div class="page-head">
+    <span class="eyebrow">Son adım</span>
+    <h1>Sipariş Bilgileri</h1>
+    <p>Sadece gel-al. Siparişiniz e-posta ile doğrulandıktan sonra mutfağa iletilir.</p>
+</div>
+
+<div class="checkout-layout">
+    <section class="panel">
+        <form asp-action="Checkout" method="post" class="form-stack">
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+            <div class="field">
+                <label asp-for="CustomerName">Ad Soyad</label>
+                <input asp-for="CustomerName" class="input" autocomplete="name" placeholder="Örn. Ayşe Yılmaz" />
+                <span asp-validation-for="CustomerName" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="CustomerEmail">E-posta</label>
+                <input asp-for="CustomerEmail" class="input" type="email" autocomplete="email" placeholder="ornek@eposta.com" />
+                <span asp-validation-for="CustomerEmail" class="field-error"></span>
+                <p class="field-hint">6 haneli doğrulama kodu bu adrese gönderilecek.</p>
+            </div>
+
+            <div class="field">
+                <label asp-for="CustomerNote">Sipariş Notu <span class="optional">(isteğe bağlı)</span></label>
+                <textarea asp-for="CustomerNote" class="input" rows="3" placeholder="Örn. acı sos ayrı olsun, çatal istemiyorum."></textarea>
+                <span asp-validation-for="CustomerNote" class="field-error"></span>
+            </div>
+
+            <button type="submit" class="btn-warm w-100">Siparişi Tamamla ve Kodu Gönder</button>
+            <p class="subtle">Sipariş tutarı @Model.Cart.Total.ToString("0.##") ₺. Ödeme teslimde yapılır.</p>
+        </form>
+    </section>
+
+    <aside class="cart-summary">
+        <h3>Sipariş Özeti</h3>
+
+        @foreach (var line in Model.Cart.Lines)
+        {
+            <div class="mini-line">
+                <div>
+                    <strong>@line.Quantity x @line.Name</strong>
+                    @if (line.Extras.Count > 0 || line.Removed.Count > 0)
+                    {
+                        <div class="line-tags">
+                            @foreach (var extra in line.Extras)
+                            {
+                                <span class="tag tag-add">+ @extra</span>
+                            }
+                            @foreach (var removed in line.Removed)
+                            {
+                                <span class="tag tag-remove">− @removed</span>
+                            }
+                        </div>
+                    }
+                </div>
+                <span>@line.LineTotal.ToString("0.##") ₺</span>
+            </div>
+        }
+
+        <div class="summary-row total">
+            <span>Toplam</span>
+            <strong>@Model.Cart.Total.ToString("0.##") ₺</strong>
+        </div>
+
+        <a class="btn-ghost w-100" asp-action="Cart">Sepeti düzenle</a>
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

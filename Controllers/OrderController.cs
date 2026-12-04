@@ -1,0 +1,404 @@
+using ArtiDoner.Data;
+using ArtiDoner.Models;
+using ArtiDoner.Models.Enums;
+using ArtiDoner.Models.ViewModels;
+using ArtiDoner.Options;
+using ArtiDoner.Services;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+
+namespace ArtiDoner.Controllers;
+
+[EnableRateLimiting("order-write")]
+public class OrderController(
+    DonerDbContext db,
+    CartService cart,
+    OrderService orders,
+    VerificationCodeService verificationCodes,
+    IEmailSender emailSender,
+    DevCodeSink devCodes,
+    IOptions<SmtpOptions> smtpOptions,
+    IWebHostEnvironment environment,
+    ILogger<OrderController> logger) : Controller
+{
+    [HttpGet]
+    public async Task<IActionResult> Cart(CancellationToken cancellationToken)
+    {
+        var view = await orders.BuildCartViewAsync(cart.GetLines(), cancellationToken);
+        return View(view);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Add(int menuItemId, int quantity, List<int>? ingredientIds, CancellationToken cancellationToken)
+    {
+        var item = await db.MenuItems
+            .AsNoTracking()
+            .Include(x => x.Ingredients)
+            .FirstOrDefaultAsync(x => x.Id == menuItemId, cancellationToken);
+
+        if (item is null || !item.IsAvailable)
+        {
+            TempData["Message"] = "Bu ürün şu anda satışta değil.";
+            TempData["MessageTone"] = "danger";
+            return RedirectToAction(nameof(HomeController.Index), "Home", null, "menu");
+        }
+
+        var allowed = item.Ingredients.Select(x => x.IngredientId).ToHashSet();
+        var selected = (ingredientIds ?? []).Where(allowed.Contains).Distinct().ToList();
+
+        if (!cart.TryAdd(item.Id, quantity, selected, out var error))
+        {
+            TempData["Message"] = error;
+            TempData["MessageTone"] = "warning";
+            return RedirectToAction(nameof(HomeController.Index), "Home", null, "menu");
+        }
+
+        TempData["Message"] = $"{item.Name} sepete eklendi.";
+        TempData["MessageTone"] = "success";
+        return RedirectToAction(nameof(HomeController.Index), "Home", null, "menu");
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult UpdateQuantity(Guid lineId, int quantity)
+    {
+        cart.UpdateQuantity(lineId, quantity);
+        return RedirectToAction(nameof(Cart));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult Remove(Guid lineId)
+    {
+        cart.Remove(lineId);
+        TempData["Message"] = "Ürün sepetten çıkarıldı.";
+        TempData["MessageTone"] = "info";
+        return RedirectToAction(nameof(Cart));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Checkout(CancellationToken cancellationToken)
+    {
+        var lines = cart.GetLines();
+
+        if (lines.Count == 0)
+        {
+            TempData["Message"] = "Sipariş vermek için önce sepetinize ürün ekleyin.";
+            TempData["MessageTone"] = "info";
+            return RedirectToAction(nameof(HomeController.Index), "Home", null, "menu");
+        }
+
+        return View(new CheckoutViewModel
+        {
+            Cart = await orders.BuildCartViewAsync(lines, cancellationToken)
+        });
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Checkout(CheckoutViewModel model, CancellationToken cancellationToken)
+    {
+        var lines = cart.GetLines();
+        model.Cart = await orders.BuildCartViewAsync(lines, cancellationToken);
+
+        if (model.Cart.IsEmpty)
+        {
+            TempData["Message"] = "Sepetiniz boş.";
+            TempData["MessageTone"] = "info";
+            return RedirectToAction(nameof(HomeController.Index), "Home", null, "menu");
+        }
+
+        if (model.Cart.HasUnavailable)
+        {
+            ModelState.AddModelError(string.Empty, "Sepetinizde artık satışta olmayan ürün var. Lütfen sepeti güncelleyin.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
+        CreatedOrder created;
+
+        try
+        {
+            created = await orders.CreateOrderAsync(
+                lines,
+                model.CustomerName,
+                model.CustomerEmail,
+                model.CustomerNote,
+                cancellationToken);
+        }
+        catch (OrderValidationException ex)
+        {
+            ModelState.AddModelError(string.Empty, ex.Message);
+            return View(model);
+        }
+
+        cart.Clear();
+
+        await TrySendVerificationEmailAsync(created.Order, created.PlainCode, cancellationToken);
+
+        return RedirectToAction(nameof(Verify), new { code = created.Order.OrderCode });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Verify(string code, CancellationToken cancellationToken)
+    {
+        var order = await orders.GetByCodeAsync(code, cancellationToken);
+
+        if (order is null)
+        {
+            return RedirectToHomeWithMessage("Sipariş bulunamadı. Lütfen sipariş kodunuzu kontrol edin.", "danger");
+        }
+
+        if (order.IsEmailVerified)
+        {
+            return RedirectToAction(nameof(Success), new { code = order.OrderCode });
+        }
+
+        var model = await BuildVerifyViewModelAsync(order, cancellationToken);
+        return View(model);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Verify(VerifyViewModel model, CancellationToken cancellationToken)
+    {
+        var order = await orders.GetByCodeAsync(model.OrderCode, cancellationToken);
+
+        if (order is null)
+        {
+            return RedirectToHomeWithMessage("Sipariş bulunamadı.", "danger");
+        }
+
+        if (order.IsEmailVerified)
+        {
+            return RedirectToAction(nameof(Success), new { code = order.OrderCode });
+        }
+
+        if (!ModelState.IsValid)
+        {
+            var invalidModel = await BuildVerifyViewModelAsync(order, cancellationToken);
+            invalidModel.Code = model.Code;
+            return View(invalidModel);
+        }
+
+        var result = await verificationCodes.VerifyAsync(order, model.Code, cancellationToken);
+
+        if (result.Outcome == VerifyOutcome.Success)
+        {
+            return RedirectToAction(nameof(Success), new { code = order.OrderCode });
+        }
+
+        var failedModel = await BuildVerifyViewModelAsync(order, cancellationToken);
+        failedModel.Code = model.Code;
+        ModelState.AddModelError(nameof(VerifyViewModel.Code), result.Message);
+        return View(failedModel);
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Resend(string orderCode, CancellationToken cancellationToken)
+    {
+        var order = await orders.GetByCodeAsync(orderCode, cancellationToken);
+
+        if (order is null)
+        {
+            return RedirectToHomeWithMessage("Sipariş bulunamadı.", "danger");
+        }
+
+        if (order.IsEmailVerified)
+        {
+            return RedirectToAction(nameof(Success), new { code = order.OrderCode });
+        }
+
+        if (!await verificationCodes.CanResendAsync(order, cancellationToken))
+        {
+            TempData["Message"] = "Yeni kod istemek için biraz bekleyin veya saatlik limite ulaştınız.";
+            TempData["MessageTone"] = "warning";
+            return RedirectToAction(nameof(Verify), new { code = order.OrderCode });
+        }
+
+        var plainCode = await verificationCodes.IssueAsync(order, cancellationToken);
+        await TrySendVerificationEmailAsync(order, plainCode, cancellationToken);
+
+        TempData["Message"] = "Yeni doğrulama kodu gönderildi.";
+        TempData["MessageTone"] = "success";
+        return RedirectToAction(nameof(Verify), new { code = order.OrderCode });
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Success(string code, CancellationToken cancellationToken)
+    {
+        var order = await orders.GetByCodeAsync(code, cancellationToken);
+
+        if (order is null)
+        {
+            return RedirectToHomeWithMessage("Sipariş bulunamadı.", "danger");
+        }
+
+        if (!order.IsEmailVerified)
+        {
+            return RedirectToAction(nameof(Verify), new { code = order.OrderCode });
+        }
+
+        return View(order);
+    }
+
+    [HttpGet]
+    public IActionResult Track() => View(new TrackFormViewModel());
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Track(TrackFormViewModel model, CancellationToken cancellationToken)
+    {
+        if (string.IsNullOrWhiteSpace(model.OrderCode) || string.IsNullOrWhiteSpace(model.CustomerEmail))
+        {
+            model.Error = "Sipariş kodu ve e-posta zorunludur.";
+            return View(model);
+        }
+
+        var order = await orders.GetByCodeAndEmailAsync(model.OrderCode, model.CustomerEmail, cancellationToken);
+
+        if (order is null)
+        {
+            model.Error = "Bu kod ve e-posta ile eşleşen sipariş bulunamadı.";
+            return View(model);
+        }
+
+        if (order.Status == OrderStatus.PendingVerification)
+        {
+            model.Error = "Bu sipariş henüz doğrulanmamış. Lütfen e-postanıza gelen kodu girin.";
+            return View(model);
+        }
+
+        return View("TrackResult", new TrackResultViewModel
+        {
+            OrderCode = order.OrderCode,
+            CustomerName = order.CustomerName,
+            StatusText = order.Status.GetDescription(),
+            StatusTone = order.Status.Tone(),
+            CreatedAt = order.CreatedAt,
+            Total = order.TotalPrice,
+            Note = order.CustomerNote,
+            Items = order.Items
+                .Select(x => new TrackItemViewModel
+                {
+                    Name = x.MenuItemNameSnapshot,
+                    Quantity = x.Quantity,
+                    LineTotal = x.LineTotal,
+                    Summary = x.AddOnsSummarySnapshot
+                })
+                .ToList()
+        });
+    }
+
+    private async Task<VerifyViewModel> BuildVerifyViewModelAsync(Models.Entities.PickupOrder order, CancellationToken cancellationToken)
+    {
+        var snapshot = await verificationCodes.GetSnapshotAsync(order.Id, cancellationToken);
+        var smtpConfigured = !string.IsNullOrWhiteSpace(smtpOptions.Value.Host);
+
+        return new VerifyViewModel
+        {
+            OrderCode = order.OrderCode,
+            MaskedEmail = OrderService.MaskEmail(order.CustomerEmail),
+            CustomerName = order.CustomerName,
+            ItemCount = order.Items.Sum(x => x.Quantity),
+            Total = order.TotalPrice,
+            RemainingAttempts = snapshot.RemainingAttempts,
+            SecondsUntilResend = snapshot.SecondsUntilResend,
+            Expired = snapshot.Expired,
+            DevCode = environment.IsDevelopment() && !smtpConfigured
+                ? devCodes.TryGet(order.OrderCode)
+                : null
+        };
+    }
+
+    private async Task TrySendVerificationEmailAsync(
+        Models.Entities.PickupOrder order,
+        string plainCode,
+        CancellationToken cancellationToken)
+    {
+        var smtpConfigured = !string.IsNullOrWhiteSpace(smtpOptions.Value.Host);
+
+        if (environment.IsDevelopment() && !smtpConfigured)
+        {
+            devCodes.Set(order.OrderCode, plainCode);
+        }
+
+        var (subject, html, text) = BuildVerificationEmail(order, plainCode);
+
+        try
+        {
+            await emailSender.SendAsync(order.CustomerEmail, subject, html, text, cancellationToken);
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Doğrulama e-postası gönderilemedi: {OrderCode}", order.OrderCode);
+
+            TempData["Message"] = "E-posta gönderilemedi. Doğrulama ekranından yeniden göndermeyi deneyin.";
+            TempData["MessageTone"] = "warning";
+        }
+    }
+
+    private static (string Subject, string Html, string Text) BuildVerificationEmail(
+        Models.Entities.PickupOrder order,
+        string code)
+    {
+        var subject = $"Artı Döner sipariş doğrulama kodunuz: {code}";
+
+        var itemLines = string.Join(
+            Environment.NewLine,
+            order.Items.Select(x => $"- {x.Quantity} x {x.MenuItemNameSnapshot} ({x.LineTotal:0.##} TL)"));
+
+        var text = $"""
+            Merhaba {order.CustomerName},
+
+            Artı Döner'den verdiğiniz gel-al siparişini doğrulamak için kodunuz: {code}
+
+            Bu kod {order.OrderCode} numaralı sipariş için geçerlidir ve 10 dakika içinde kullanılmalıdır.
+
+            Sipariş özeti:
+            {itemLines}
+
+            Toplam: {order.TotalPrice:0.##} TL
+
+            Bu siparişi siz vermediyseniz bu e-postayı yok sayabilirsiniz.
+            """;
+
+        var rows = string.Join("", order.Items.Select(x =>
+            $"<tr><td style=\"padding:6px 0;\">{x.Quantity} x {x.MenuItemNameSnapshot}</td>" +
+            $"<td style=\"padding:6px 0;text-align:right;\">{x.LineTotal:0.##} TL</td></tr>"));
+
+        var html = $"""
+            <div style="font-family:Segoe UI,Arial,sans-serif;background:#fdf7ef;padding:24px;color:#2c1810;">
+              <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px;border:1px solid #f0dfc8;">
+                <h1 style="margin:0 0 4px;font-size:22px;color:#a11d1d;">Artı Döner</h1>
+                <p style="margin:0 0 20px;color:#7b5b45;">Gel-Al sipariş doğrulaması</p>
+                <p>Merhaba <strong>{order.CustomerName}</strong>,</p>
+                <p>Siparişinizi doğrulamak için aşağıdaki 6 haneli kodu girin:</p>
+                <div style="font-size:34px;letter-spacing:10px;font-weight:700;text-align:center;background:#fdf3e4;border-radius:12px;padding:16px;margin:20px 0;color:#5c3a21;">{code}</div>
+                <p style="color:#7b5b45;">Kod 10 dakika geçerlidir. Sipariş kodu: <strong>{order.OrderCode}</strong></p>
+                <table style="width:100%;border-collapse:collapse;margin-top:18px;border-top:1px solid #f0dfc8;">
+                  {rows}
+                  <tr><td style="padding:10px 0 0;font-weight:700;">Toplam</td><td style="padding:10px 0 0;text-align:right;font-weight:700;">{order.TotalPrice:0.##} TL</td></tr>
+                </table>
+                <p style="margin-top:22px;font-size:13px;color:#9a7b64;">Bu siparişi siz vermediyseniz bu e-postayı yok sayabilirsiniz.</p>
+              </div>
+            </div>
+            """;
+
+        return (subject, html, text);
+    }
+
+    private IActionResult RedirectToHomeWithMessage(string message, string tone)
+    {
+        TempData["Message"] = message;
+        TempData["MessageTone"] = tone;
+        return RedirectToAction(nameof(HomeController.Index), "Home");
+    }
+}

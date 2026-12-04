@@ -1,0 +1,46 @@
+namespace ArtiDoner.Models.ViewModels;
+
+public sealed class IngredientOption
+{
+    public int Id { get; init; }
+
+    public string Name { get; init; } = string.Empty;
+
+    public bool IsDefault { get; init; }
+}
+
+public sealed class MenuItemCard
+{
+    public int Id { get; init; }
+
+    public string Name { get; init; } = string.Empty;
+
+    public string Category { get; init; } = string.Empty;
+
+    public decimal BasePrice { get; init; }
+
+    public string? Description { get; init; }
+
+    public IReadOnlyList<IngredientOption> Ingredients { get; init; } = [];
+}
+
+public sealed class HomeViewModel
+{
+    public string? DonerStatusText { get; init; }
+
+    public string DonerStatusTone { get; init; } = "success";
+
+    public string? CrowdStatusText { get; init; }
+
+    public string CrowdStatusTone { get; init; } = "success";
+
+    public DateTime StatusUpdatedAt { get; init; }
+
+    public IReadOnlyList<(string Category, IReadOnlyList<MenuItemCard> Items)> Categories { get; init; } = [];
+
+    public int CartCount { get; init; }
+
+    public string? Message { get; init; }
+
+    public string? MessageTone { get; init; }
+}
