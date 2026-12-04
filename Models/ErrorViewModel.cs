@@ -1,4 +1,4 @@
-namespace arti_doner.Models;
+namespace ArtiDoner.Models;
 
 public class ErrorViewModel
 {

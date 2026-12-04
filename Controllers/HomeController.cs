@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
-using arti_doner.Models;
+using ArtiDoner.Models;
 
-namespace arti_doner.Controllers;
+namespace ArtiDoner.Controllers;
 
 public class HomeController : Controller
 {
