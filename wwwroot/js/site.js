@@ -9,24 +9,40 @@
         return;
     }
 
+    var allSlug = "tumu";
+
     function activate(slug, updateUrl) {
+        var showAll = slug === allSlug;
+        var activeTab = null;
+
         tabs.forEach(function (tab) {
             var isActive = tab.dataset.category === slug;
             tab.classList.toggle("is-active", isActive);
             tab.setAttribute("aria-selected", isActive ? "true" : "false");
+
+            if (isActive) {
+                activeTab = tab;
+            }
         });
 
         panels.forEach(function (panel) {
-            var isActive = panel.dataset.category === slug;
+            var isActive = showAll || panel.dataset.category === slug;
             panel.hidden = !isActive;
             panel.classList.toggle("is-active", isActive);
         });
 
         if (updateUrl) {
-            var activeTab = tabs.find(function (tab) { return tab.dataset.category === slug; });
-            var label = activeTab ? activeTab.querySelector("span").textContent.trim() : "";
+            var label = activeTab
+                ? activeTab.querySelector("span:last-child").textContent.trim()
+                : "";
             var url = new URL(window.location.href);
-            url.searchParams.set("kategori", label);
+
+            if (showAll) {
+                url.searchParams.delete("kategori");
+            } else {
+                url.searchParams.set("kategori", label);
+            }
+
             url.hash = "menu";
             window.history.replaceState(null, "", url.toString());
 
@@ -42,7 +58,6 @@
         });
     });
 
-    // Kategori kartlarından gelen bağlantılarda sekmeyi hazırla.
     var initial = tabs.find(function (tab) { return tab.classList.contains("is-active"); });
     if (initial) {
         activate(initial.dataset.category, false);

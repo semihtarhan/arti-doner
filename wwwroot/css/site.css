@@ -112,6 +112,17 @@ a {
   border: 1px solid var(--line);
 }
 
+.admin-entry {
+  border: 1px solid var(--line);
+  background: #fff;
+  color: #6b4a36 !important;
+}
+
+.admin-entry:hover {
+  border-color: #e3bb8a;
+  color: var(--brand) !important;
+}
+
 .cart-badge {
   display: inline-grid;
   place-items: center;
@@ -601,6 +612,42 @@ a {
   border-color: var(--brand);
   color: #fff;
   box-shadow: 0 8px 18px rgba(165, 29, 29, 0.28);
+}
+
+.tab-all-icon {
+  display: grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: #fdf1e2;
+  color: var(--brand);
+}
+
+.menu-tab.is-active .tab-all-icon {
+  background: rgba(255, 255, 255, 0.2);
+  color: #fff;
+}
+
+.menu-panel-title {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  margin: 0.3rem 0 1rem;
+  font-size: 1.1rem;
+}
+
+.menu-panel-title img {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.menu-panel + .menu-panel {
+  margin-top: 2rem;
+  padding-top: 1.4rem;
+  border-top: 1px dashed var(--line);
 }
 
 .menu-panel {

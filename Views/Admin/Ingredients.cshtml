@@ -1,0 +1,94 @@
+@model AdminIngredientsViewModel
+@{
+    ViewData["Title"] = "İçerikler";
+}
+
+<div class="admin-page-head">
+    <div>
+        <span class="eyebrow">Menü</span>
+        <h1>İçerikler</h1>
+        <p>Ürünlerde eklenip çıkarılabilen malzemeler. Silinen içerik tüm ürünlerden de kalkar.</p>
+    </div>
+</div>
+
+<section class="panel">
+    <div class="panel-head">
+        <h2>Yeni İçerik</h2>
+    </div>
+
+    <form asp-action="CreateIngredient" method="post" class="inline-form">
+        <div class="field grow">
+            <label asp-for="NewName">İçerik Adı</label>
+            <input asp-for="NewName" class="input" placeholder="Örn. Turşu" />
+            <span asp-validation-for="NewName" class="field-error"></span>
+        </div>
+        <button type="submit" class="btn-warm">+ Ekle</button>
+    </form>
+</section>
+
+<section class="panel mt-block">
+    <div class="panel-head">
+        <h2>Tüm İçerikler</h2>
+        <span class="subtle">@Model.Ingredients.Count kayıt</span>
+    </div>
+
+    @if (Model.Ingredients.Count == 0)
+    {
+        <p class="empty-state small">Henüz içerik yok.</p>
+    }
+    else
+    {
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>İçerik</th>
+                        <th>Kullanım</th>
+                        <th>Durum</th>
+                        <th class="actions-col">İşlem</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var ingredient in Model.Ingredients)
+                    {
+                        <tr>
+                            <td>
+                                <form asp-action="RenameIngredient" method="post" class="rename-form">
+                                    <input type="hidden" name="id" value="@ingredient.Id" />
+                                    <input class="input input-inline" type="text" name="name" value="@ingredient.Name" maxlength="60" />
+                                    <button type="submit" class="btn-mini">Kaydet</button>
+                                </form>
+                            </td>
+                            <td>@ingredient.MenuItemCount üründe</td>
+                            <td>
+                                @if (ingredient.IsAvailable)
+                                {
+                                    <span class="badge-tone tone-success">Aktif</span>
+                                }
+                                else
+                                {
+                                    <span class="badge-tone tone-muted">Pasif</span>
+                                }
+                            </td>
+                            <td class="actions-col">
+                                <form asp-action="ToggleIngredient" method="post">
+                                    <input type="hidden" name="id" value="@ingredient.Id" />
+                                    <button type="submit" class="btn-mini">@(ingredient.IsAvailable ? "Pasif yap" : "Aktif yap")</button>
+                                </form>
+                                <form asp-action="DeleteIngredient" method="post"
+                                      onsubmit="return confirm('@ingredient.Name içeriğini silmek istediğinize emin misiniz? Tüm ürünlerden de kaldırılır.');">
+                                    <input type="hidden" name="id" value="@ingredient.Id" />
+                                    <button type="submit" class="btn-mini btn-mini-danger">Sil</button>
+                                </form>
+                            </td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

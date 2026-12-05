@@ -1,0 +1,47 @@
+@model AdminShopStatusViewModel
+@{
+    ViewData["Title"] = "Dükkan Durumu";
+}
+
+<div class="admin-page-head">
+    <div>
+        <span class="eyebrow">Anlık Durum</span>
+        <h1>Dükkan Durumu</h1>
+        <p>Müşterilerin ana sayfada gördüğü döner ve yoğunluk bilgisini buradan güncelleyin.</p>
+    </div>
+</div>
+
+<form asp-action="Status" method="post" class="status-form">
+    <section class="panel">
+        <h2>Döner Durumu</h2>
+        <div class="choice-row">
+            @foreach (var value in Enum.GetValues<DonerStatus>())
+            {
+                <label class="choice-card tone-@value.Tone()">
+                    <input type="radio" name="donerStatus" value="@value" checked="@(Model.DonerStatus == value)" />
+                    <span class="choice-dot"></span>
+                    <span>@value.GetDescription()</span>
+                </label>
+            }
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>Yoğunluk Durumu</h2>
+        <div class="choice-row">
+            @foreach (var value in Enum.GetValues<CrowdStatus>())
+            {
+                <label class="choice-card tone-@value.Tone()">
+                    <input type="radio" name="crowdStatus" value="@value" checked="@(Model.CrowdStatus == value)" />
+                    <span class="choice-dot"></span>
+                    <span>@value.GetDescription()</span>
+                </label>
+            }
+        </div>
+    </section>
+
+    <div class="status-form-foot">
+        <p class="subtle left">Son güncelleme: @Model.UpdatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</p>
+        <button type="submit" class="btn-warm">Durumu Kaydet</button>
+    </div>
+</form>

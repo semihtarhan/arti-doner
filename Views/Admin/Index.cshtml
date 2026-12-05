@@ -1,0 +1,113 @@
+@model AdminDashboardViewModel
+@{
+    ViewData["Title"] = "Genel Bakış";
+}
+
+<div class="admin-page-head">
+    <div>
+        <span class="eyebrow">Bugün</span>
+        <h1>Genel Bakış</h1>
+        <p>Merhaba @Model.DisplayName, dükkanın durumu aşağıda.</p>
+    </div>
+    <a class="btn-warm" asp-action="Orders">Siparişleri Yönet</a>
+</div>
+
+<div class="stat-grid">
+    <div class="stat-card">
+        <span class="stat-label">Bugünkü ciro</span>
+        <strong class="stat-value">@Model.RevenueToday.ToString("0.##") ₺</strong>
+        <small>İptaller hariç</small>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Yeni / bekleyen</span>
+        <strong class="stat-value">@Model.PendingCount</strong>
+        <small>Alındı durumundaki sipariş</small>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Aktif sipariş</span>
+        <strong class="stat-value">@Model.ActiveCount</strong>
+        <small>Hazırlık ve teslim bekleyen</small>
+    </div>
+    <div class="stat-card">
+        <span class="stat-label">Bugün teslim</span>
+        <strong class="stat-value">@Model.DeliveredToday</strong>
+        <small>Tamamlanan sipariş</small>
+    </div>
+</div>
+
+<div class="admin-split">
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Dükkan Durumu</h2>
+            <a class="btn-mini" asp-action="Status">Değiştir</a>
+        </div>
+        <p class="panel-text">Müşterilerin ana sayfada gördüğü anlık durum.</p>
+
+        <div class="status-grid">
+            <div class="status-box tone-@Model.DonerStatus.Tone()">
+                <small>Döner</small>
+                <strong>@Model.DonerStatus.GetDescription()</strong>
+            </div>
+            <div class="status-box tone-@Model.CrowdStatus.Tone()">
+                <small>Yoğunluk</small>
+                <strong>@Model.CrowdStatus.GetDescription()</strong>
+            </div>
+        </div>
+
+        <p class="subtle left">Son güncelleme: @Model.StatusUpdatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</p>
+    </section>
+
+    <section class="panel">
+        <div class="panel-head">
+            <h2>Hızlı Erişim</h2>
+        </div>
+        <div class="quick-links">
+            <a asp-action="MenuItems">🍽️ Menü ürünlerini düzenle</a>
+            <a asp-action="Ingredients">🥗 İçerik listesini yönet</a>
+            <a asp-action="Orders" asp-route-status="@OrderStatus.Received">🔔 Yeni siparişleri gör</a>
+            <a asp-controller="Home" asp-action="Index">↗ Müşteri sayfasını aç</a>
+        </div>
+    </section>
+</div>
+
+<section class="panel mt-block">
+    <div class="panel-head">
+        <h2>Son Siparişler</h2>
+        <a class="btn-mini" asp-action="Orders">Tümünü gör</a>
+    </div>
+
+    @if (Model.RecentOrders.Count == 0)
+    {
+        <p class="empty-state small">Henüz doğrulanmış sipariş yok.</p>
+    }
+    else
+    {
+        <div class="admin-table-wrap">
+            <table class="admin-table">
+                <thead>
+                    <tr>
+                        <th>Kod</th>
+                        <th>Müşteri</th>
+                        <th>Ürün</th>
+                        <th class="num">Tutar</th>
+                        <th>Durum</th>
+                        <th>Saat</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach (var order in Model.RecentOrders)
+                    {
+                        <tr>
+                            <td><strong>@order.OrderCode</strong></td>
+                            <td>@order.CustomerName</td>
+                            <td>@order.ItemCount adet</td>
+                            <td class="num">@order.Total.ToString("0.##") ₺</td>
+                            <td><span class="badge-tone tone-@order.Status.Tone()">@order.Status.GetDescription()</span></td>
+                            <td>@order.CreatedAt.ToLocalTime().ToString("HH:mm")</td>
+                        </tr>
+                    }
+                </tbody>
+            </table>
+        </div>
+    }
+</section>

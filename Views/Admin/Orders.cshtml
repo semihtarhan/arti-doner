@@ -1,0 +1,113 @@
+@model AdminOrdersViewModel
+@{
+    ViewData["Title"] = "Siparişler";
+
+    var filters = new (string Label, OrderStatus? Status)[]
+    {
+        ("Tümü", null),
+        ("Alındı", OrderStatus.Received),
+        ("Hazırlanıyor", OrderStatus.Preparing),
+        ("Gel-Al'a Hazır", OrderStatus.ReadyForPickup),
+        ("Teslim Edildi", OrderStatus.Delivered),
+        ("İptal", OrderStatus.Cancelled)
+    };
+}
+
+<div class="admin-page-head">
+    <div>
+        <span class="eyebrow">Sipariş Yönetimi</span>
+        <h1>Siparişler</h1>
+        <p>Yalnızca e-posta ile doğrulanmış siparişler listelenir.</p>
+    </div>
+    <div class="orders-summary">
+        <span><strong>@Model.TotalToday</strong> bugün</span>
+        <span><strong>@Model.RevenueToday.ToString("0.##") ₺</strong> ciro</span>
+    </div>
+</div>
+
+<div class="filter-row">
+    @foreach (var filter in filters)
+    {
+        var isActive = Model.StatusFilter == filter.Status;
+        <a class="filter-chip @(isActive ? "is-active" : null)"
+           asp-action="Orders"
+           asp-route-status="@(filter.Status?.ToString())">@filter.Label</a>
+    }
+</div>
+
+@if (Model.Orders.Count == 0)
+{
+    <p class="empty-state">Bu filtreye uygun sipariş yok.</p>
+}
+else
+{
+    <div class="order-list">
+        @foreach (var order in Model.Orders)
+        {
+            var next = order.Status switch
+            {
+                OrderStatus.Received => new[] { (OrderStatus.Preparing, "Hazırlanıyor"), (OrderStatus.Cancelled, "İptal") },
+                OrderStatus.Preparing => new[] { (OrderStatus.ReadyForPickup, "Gel-Al'a Hazır"), (OrderStatus.Cancelled, "İptal") },
+                OrderStatus.ReadyForPickup => new[] { (OrderStatus.Delivered, "Teslim Edildi"), (OrderStatus.Cancelled, "İptal") },
+                _ => Array.Empty<(OrderStatus, string)>()
+            };
+
+            <article class="order-card">
+                <header class="order-card-head">
+                    <div>
+                        <div class="order-code-row">
+                            <strong>@order.OrderCode</strong>
+                            <span class="badge-tone tone-@order.Status.Tone()">@order.Status.GetDescription()</span>
+                        </div>
+                        <p class="order-meta">
+                            @order.CustomerName · @order.CustomerEmail ·
+                            @order.CreatedAt.ToLocalTime().ToString("dd.MM HH:mm")
+                        </p>
+                    </div>
+                    <strong class="order-total">@order.Total.ToString("0.##") ₺</strong>
+                </header>
+
+                <ul class="order-items-list">
+                    @foreach (var item in order.Items)
+                    {
+                        <li>
+                            <span>@item.Quantity × @item.Name</span>
+                            @if (!string.IsNullOrWhiteSpace(item.Summary))
+                            {
+                                <small>@item.Summary</small>
+                            }
+                            <strong>@item.LineTotal.ToString("0.##") ₺</strong>
+                        </li>
+                    }
+                </ul>
+
+                @if (!string.IsNullOrWhiteSpace(order.CustomerNote))
+                {
+                    <p class="note-box"><strong>Not:</strong> @order.CustomerNote</p>
+                }
+
+                @if (next.Length > 0)
+                {
+                    <div class="order-actions">
+                        @foreach (var (status, label) in next)
+                        {
+                            <form asp-action="UpdateOrderStatus" method="post">
+                                <input type="hidden" name="id" value="@order.Id" />
+                                <input type="hidden" name="newStatus" value="@status" />
+                                <input type="hidden" name="status" value="@Model.StatusFilter" />
+                                <button type="submit"
+                                        class="btn-mini @(status == OrderStatus.Cancelled ? "btn-mini-danger" : "btn-mini-primary")">
+                                    @label
+                                </button>
+                            </form>
+                        }
+                    </div>
+                }
+                else
+                {
+                    <p class="subtle left">Bu sipariş için işlem kalmadı.</p>
+                }
+            </article>
+        }
+    </div>
+}

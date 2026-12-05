@@ -1,0 +1,38 @@
+@model AdminLoginViewModel
+@{
+    ViewData["Title"] = "Esnaf Girişi";
+    Layout = "_Layout";
+}
+
+<div class="auth-layout">
+    <section class="panel">
+        <span class="eyebrow">Esnaf Paneli</span>
+        <h1 class="panel-title">Giriş yap</h1>
+        <p class="panel-text">Siparişleri ve dükkan durumunu yönetmek için giriş yapın.</p>
+
+        <form asp-action="Login" method="post" class="form-stack">
+            <input type="hidden" asp-for="ReturnUrl" />
+            <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+            <div class="field">
+                <label asp-for="Email">E-posta</label>
+                <input asp-for="Email" class="input" type="email" autocomplete="username" placeholder="esnaf@artidoner.local" />
+                <span asp-validation-for="Email" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Password">Şifre</label>
+                <input asp-for="Password" class="input" type="password" autocomplete="current-password" />
+                <span asp-validation-for="Password" class="field-error"></span>
+            </div>
+
+            <button type="submit" class="btn-warm w-100">Giriş Yap</button>
+        </form>
+
+        <p class="subtle">Şifrenizi unuttuysanız sistem yöneticinize başvurun.</p>
+    </section>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

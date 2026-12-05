@@ -1,0 +1,112 @@
+@model MenuItemEditViewModel
+@{
+    ViewData["Title"] = Model.Id == 0 ? "Yeni Ürün" : "Ürün Düzenle";
+    var isEdit = Model.Id != 0;
+}
+
+<div class="admin-page-head">
+    <div>
+        <span class="eyebrow">Menü</span>
+        <h1>@(isEdit ? Model.Name : "Yeni Ürün")</h1>
+        <p>@(isEdit ? "Ürün bilgilerini ve içerik seçeneklerini düzenleyin." : "Menüye yeni bir ürün ekleyin.")</p>
+    </div>
+    <a class="btn-ghost btn-ghost-light" asp-action="MenuItems">← Listeye dön</a>
+</div>
+
+<form method="post"
+      asp-action="@(isEdit ? "EditMenuItem" : "CreateMenuItem")"
+      asp-route-id="@(isEdit ? Model.Id : (int?)null)"
+      class="menu-form">
+    <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+    <section class="panel">
+        <h2>Ürün Bilgileri</h2>
+
+        <div class="form-grid">
+            <div class="field">
+                <label asp-for="Name">Ürün Adı</label>
+                <input asp-for="Name" class="input" placeholder="Örn. Döner Sandviç" />
+                <span asp-validation-for="Name" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="Category">Kategori</label>
+                <input asp-for="Category" class="input" list="category-list" placeholder="Örn. Döner" />
+                <datalist id="category-list">
+                    @foreach (var category in Model.Categories)
+                    {
+                        <option value="@category"></option>
+                    }
+                </datalist>
+                <span asp-validation-for="Category" class="field-error"></span>
+            </div>
+
+            <div class="field">
+                <label asp-for="BasePrice">Fiyat (₺)</label>
+                <input asp-for="BasePrice" class="input" type="number" step="0.01" min="0" />
+                <span asp-validation-for="BasePrice" class="field-error"></span>
+            </div>
+
+            <div class="field checkbox-field">
+                <label class="switch">
+                    <input asp-for="IsAvailable" type="checkbox" />
+                    <span>Satışta</span>
+                </label>
+            </div>
+
+            <div class="field span-2">
+                <label asp-for="Description">Açıklama</label>
+                <textarea asp-for="Description" class="input" rows="3"
+                          placeholder="Müşteriye görünecek kısa açıklama."></textarea>
+                <span asp-validation-for="Description" class="field-error"></span>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <h2>İçerik Seçenekleri</h2>
+        <p class="panel-text">
+            Üründe sunulacak içerikleri seçin. “Varsayılan” işaretli olanlar siparişte hazır seçili gelir;
+            müşteri yine de ekleyip çıkarabilir.
+        </p>
+
+        @if (Model.Ingredients.Count == 0)
+        {
+            <p class="empty-state small">
+                Henüz içerik tanımlı değil. <a asp-action="Ingredients">İçerik ekleyin</a>.
+            </p>
+        }
+        else
+        {
+            <div class="ingredient-grid">
+                @for (var i = 0; i < Model.Ingredients.Count; i++)
+                {
+                    var ingredient = Model.Ingredients[i];
+                    <div class="ingredient-row">
+                        <input type="hidden" asp-for="Ingredients[i].Id" />
+                        <input type="hidden" asp-for="Ingredients[i].Name" />
+
+                        <label class="switch">
+                            <input asp-for="Ingredients[i].Include" type="checkbox" />
+                            <span>@ingredient.Name</span>
+                        </label>
+
+                        <label class="switch switch-small">
+                            <input asp-for="Ingredients[i].IsDefault" type="checkbox" />
+                            <span>Varsayılan</span>
+                        </label>
+                    </div>
+                }
+            </div>
+        }
+    </section>
+
+    <div class="form-actions">
+        <a class="btn-ghost btn-ghost-light" asp-action="MenuItems">Vazgeç</a>
+        <button type="submit" class="btn-warm">@(isEdit ? "Değişiklikleri Kaydet" : "Ürünü Ekle")</button>
+    </div>
+</form>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+}

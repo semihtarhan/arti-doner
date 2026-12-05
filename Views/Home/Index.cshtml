@@ -22,15 +22,6 @@
         _ => "tile-icecek"
     };
 
-    string Tagline(string category) => category switch
-    {
-        "Döner" => "Taze ekmek, bol tavuk döner. İçeriğini istediğin gibi düzenle.",
-        "Menü" => "Döner + patates + ayran. Doyurucu ve pratik.",
-        "Tabak" => "Porsiyon döner ve yan lezzetler bir arada.",
-        "Çorba" => "Günün sıcak çorbası, limon ve kızarmış ekmekle.",
-        "Yan Ürün" => "Çıtır çıtır atıştırmalıklar sofrana renk katar.",
-        _ => "Soğuk içecekler; ayran, gazoz ve daha fazlası."
-    };
 
 }
 
@@ -155,10 +146,25 @@
         <p class="empty-state">Menü şu anda hazırlanıyor. Lütfen daha sonra tekrar bakın.</p>
     }
 
+    @{
+        var showAll = Model.ActiveCategory == HomeViewModel.AllCategories;
+    }
+
     <div class="menu-tabs" role="tablist" aria-label="Menü kategorileri">
+        <button type="button"
+                class="menu-tab @(showAll ? "is-active" : null)"
+                role="tab"
+                id="tab-tumu"
+                aria-controls="menu"
+                aria-selected="@(showAll ? "true" : "false")"
+                data-category="tumu">
+            <span class="tab-all-icon">✦</span>
+            <span>Tümü</span>
+        </button>
+
         @foreach (var category in Model.Categories)
         {
-            var isActive = category.Category == Model.ActiveCategory;
+            var isActive = !showAll && category.Category == Model.ActiveCategory;
             <button type="button"
                     class="menu-tab @(isActive ? "is-active" : null)"
                     role="tab"
@@ -175,20 +181,20 @@
     @foreach (var category in Model.Categories)
     {
         var slug = Slug(category.Category);
-        var isActive = category.Category == Model.ActiveCategory;
+        var isActive = !showAll && category.Category == Model.ActiveCategory;
         <section id="panel-@slug"
                  class="menu-panel @(isActive ? "is-active" : null)"
                  role="tabpanel"
                  aria-labelledby="tab-@slug"
                  data-category="@slug"
                  hidden="@(!isActive)">
-            <div class="panel-banner @TileClass(category.Category)">
-                <img src="~/images/cat-@(slug).svg" alt="" loading="lazy" />
-                <div class="panel-banner-copy">
-                    <span class="eyebrow">@category.Category</span>
-                    <h3>@Tagline(category.Category)</h3>
-                </div>
-            </div>
+            @if (showAll)
+            {
+                <h3 class="menu-panel-title">
+                    <img src="~/images/cat-@(slug).svg" alt="" loading="lazy" />
+                    @category.Category
+                </h3>
+            }
 
             <div class="menu-grid">
                 @foreach (var item in category.Items)

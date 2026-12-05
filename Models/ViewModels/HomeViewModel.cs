@@ -26,6 +26,8 @@ public sealed class MenuItemCard
 
 public sealed class HomeViewModel
 {
+    public const string AllCategories = "Tümü";
+
     public string? DonerStatusText { get; init; }
 
     public string DonerStatusTone { get; init; } = "success";

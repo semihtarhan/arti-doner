@@ -1,7 +1,9 @@
 using System.Threading.RateLimiting;
 using ArtiDoner.Data;
 using ArtiDoner.Options;
+using ArtiDoner.Security;
 using ArtiDoner.Services;
+using Microsoft.AspNetCore.Authentication.Cookies;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -33,6 +35,30 @@ if (string.IsNullOrWhiteSpace(pepper))
 
 builder.Services.Configure<VerificationOptions>(builder.Configuration.GetSection(VerificationOptions.SectionName));
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.SectionName));
+builder.Services.Configure<AdminOptions>(builder.Configuration.GetSection(AdminOptions.SectionName));
+
+builder.Services.AddSingleton<AdminAuthService>();
+
+builder.Services
+    .AddAuthentication(AdminAuth.Scheme)
+    .AddCookie(AdminAuth.Scheme, options =>
+    {
+        options.Cookie.Name = "ArtiDoner.Admin";
+        options.Cookie.HttpOnly = true;
+        options.Cookie.SameSite = SameSiteMode.Lax;
+        options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+        options.LoginPath = "/Admin/Login";
+        options.LogoutPath = "/Admin/Logout";
+        options.AccessDeniedPath = "/Admin/Login";
+        options.ExpireTimeSpan = TimeSpan.FromHours(8);
+        options.SlidingExpiration = true;
+    });
+
+builder.Services.AddAuthorization(options =>
+{
+    options.AddPolicy(AdminAuth.Policy, policy =>
+        policy.AddAuthenticationSchemes(AdminAuth.Scheme).RequireAuthenticatedUser());
+});
 
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddDistributedMemoryCache();
@@ -114,6 +140,7 @@ app.UseHttpsRedirection();
 app.UseRouting();
 app.UseSession();
 app.UseRateLimiter();
+app.UseAuthentication();
 app.UseAuthorization();
 
 app.MapStaticAssets();

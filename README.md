@@ -37,7 +37,15 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" `
   "Host=localhost;Port=5433;Database=arti_doner;Username=postgres;Password=<GUCLU_SIFRE>"
 
 dotnet user-secrets set "Verification:Pepper" "<en az 32 karakterlik rastgele değer>"
+
+# Esnaf paneli girişi
+dotnet user-secrets set "Admin:Email" "esnaf@artidoner.local"
+dotnet user-secrets set "Admin:Password" "<güçlü bir şifre>"
 ```
+
+Esnaf paneli: http://localhost:5006/Admin — şifre düz metin olarak saklanmaz;
+uygulama açılışta `PasswordHasher` ile hash'ler. İsterseniz doğrudan
+`Admin:PasswordHash` (Base64 PasswordHasher çıktısı) da verebilirsiniz.
 
 > `Verification:Pepper`, 6 haneli doğrulama kodlarının HMAC anahtarıdır. Repoya yazılmaz.
 > Geliştirmede boş bırakılırsa geçici bir anahtar üretilir ve uygulama yeniden başlayınca
@@ -64,6 +72,8 @@ Render'da `:` yerine `__` kullanılır.
 |---|---|
 | `ConnectionStrings__DefaultConnection` | PostgreSQL bağlantı dizesi |
 | `Verification__Pepper` | Kod hash anahtarı (zorunlu, ≥32 karakter) |
+| `Admin__Email` | Esnaf giriş e-postası |
+| `Admin__Password` | Esnaf şifresi (açılışta hash'lenir) veya `Admin__PasswordHash` |
 | `Verification__ExpiryMinutes` | Kod geçerlilik süresi (varsayılan 10) |
 | `Verification__MaxAttempts` | Maksimum yanlış deneme (varsayılan 5) |
 | `Verification__ResendCooldownSeconds` | Yeniden gönderme beklemesi (varsayılan 60) |
@@ -101,13 +111,14 @@ Models/Cart/           Session sepet modeli
 Options/               VerificationOptions, SmtpOptions
 Services/              CartService, OrderService, VerificationCodeService,
                        EmailSender'lar, bekleyen sipariş temizliği
-Controllers/           Home, Order
-Views/                 Home, Order, Shared
+Security/              AdminAuth, AdminAuthService (PasswordHasher)
+Controllers/           Home, Order, Admin
+Views/                 Home, Order, Admin, Shared
 ```
 
 ## Yol Haritası
 
 - [x] Faz 1 — Entity'ler, DbContext, migration, seed
 - [x] Faz 2 — Ana sayfa, sepet, Gel-Al siparişi, e-posta doğrulama
-- [ ] Faz 3 — Esnaf girişi, sipariş yönetimi, dükkan durumu, menü/içerik CRUD
+- [x] Faz 3 — Esnaf girişi, sipariş yönetimi, dükkan durumu, menü/içerik CRUD
 - [ ] Faz 4 — Dockerfile, Render yayını, ortam değişkenleri

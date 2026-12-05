@@ -1,0 +1,79 @@
+@{
+    var message = TempData["AdminMessage"] as string;
+    var tone = TempData["AdminTone"] as string ?? "info";
+    var currentAction = ViewContext.RouteData.Values["action"]?.ToString() ?? "";
+    var name = User.Identity?.Name ?? "Esnaf";
+}
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] · Artı Döner Panel</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/css/admin.css" asp-append-version="true" />
+</head>
+<body class="admin-body">
+    <div class="admin-shell">
+        <aside class="admin-side">
+            <a class="admin-brand" asp-controller="Admin" asp-action="Index">
+                <span class="brand-mark">+</span>
+                <span>Artı Döner<small>Esnaf Paneli</small></span>
+            </a>
+
+            <nav class="admin-nav">
+                <a class="admin-nav-link @(currentAction == "Index" ? "is-active" : null)" asp-action="Index">
+                    <span>📊</span> Genel Bakış
+                </a>
+                <a class="admin-nav-link @(currentAction is "Orders" or "UpdateOrderStatus" ? "is-active" : null)" asp-action="Orders">
+                    <span>🧾</span> Siparişler
+                </a>
+                <a class="admin-nav-link @(currentAction == "Status" ? "is-active" : null)" asp-action="Status">
+                    <span>🟢</span> Dükkan Durumu
+                </a>
+                <a class="admin-nav-link @(currentAction is "MenuItems" or "CreateMenuItem" or "EditMenuItem" ? "is-active" : null)" asp-action="MenuItems">
+                    <span>🍽️</span> Menü Ürünleri
+                </a>
+                <a class="admin-nav-link @(currentAction == "Ingredients" ? "is-active" : null)" asp-action="Ingredients">
+                    <span>🥗</span> İçerikler
+                </a>
+            </nav>
+
+            <div class="admin-side-foot">
+                <a class="admin-nav-link" asp-controller="Home" asp-action="Index">
+                    <span>↗</span> Siteye dön
+                </a>
+                <form asp-action="Logout" method="post">
+                    <button type="submit" class="admin-nav-link admin-logout">
+                        <span>⏻</span> Çıkış yap
+                    </button>
+                </form>
+            </div>
+        </aside>
+
+        <div class="admin-main">
+            <header class="admin-top">
+                <div>
+                    <span class="eyebrow">Hoş geldin</span>
+                    <strong>@name</strong>
+                </div>
+                <a class="btn-ghost btn-ghost-light" asp-controller="Home" asp-action="Index">Mağazayı gör</a>
+            </header>
+
+            @if (!string.IsNullOrEmpty(message))
+            {
+                <div class="notice notice-@tone" role="status">@message</div>
+            }
+
+            <main class="admin-content">
+                @RenderBody()
+            </main>
+        </div>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

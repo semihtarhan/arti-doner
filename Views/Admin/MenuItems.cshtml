@@ -1,0 +1,64 @@
+@model AdminMenuItemsViewModel
+@{
+    ViewData["Title"] = "Menü Ürünleri";
+}
+
+<div class="admin-page-head">
+    <div>
+        <span class="eyebrow">Menü</span>
+        <h1>Menü Ürünleri</h1>
+        <p>Ürünleri ekleyin, fiyatlarını güncelleyin veya satıştan kaldırın.</p>
+    </div>
+    <a class="btn-warm" asp-action="CreateMenuItem">+ Yeni Ürün</a>
+</div>
+
+@if (Model.Items.Count == 0)
+{
+    <p class="empty-state">Henüz menü ürünü yok.</p>
+}
+else
+{
+    <div class="admin-table-wrap">
+        <table class="admin-table">
+            <thead>
+                <tr>
+                    <th>Ürün</th>
+                    <th>Kategori</th>
+                    <th class="num">Fiyat</th>
+                    <th>İçerik</th>
+                    <th>Durum</th>
+                    <th class="actions-col">İşlem</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var item in Model.Items)
+                {
+                    <tr>
+                        <td><strong>@item.Name</strong></td>
+                        <td>@item.Category</td>
+                        <td class="num">@item.BasePrice.ToString("0.##") ₺</td>
+                        <td>@item.IngredientCount seçenek</td>
+                        <td>
+                            @if (item.IsAvailable)
+                            {
+                                <span class="badge-tone tone-success">Satışta</span>
+                            }
+                            else
+                            {
+                                <span class="badge-tone tone-muted">Pasif</span>
+                            }
+                        </td>
+                        <td class="actions-col">
+                            <a class="btn-mini" asp-action="EditMenuItem" asp-route-id="@item.Id">Düzenle</a>
+                            <form asp-action="DeleteMenuItem" method="post"
+                                  onsubmit="return confirm('@item.Name ürününü silmek istediğinize emin misiniz?');">
+                                <input type="hidden" name="id" value="@item.Id" />
+                                <button type="submit" class="btn-mini btn-mini-danger">Sil</button>
+                            </form>
+                        </td>
+                    </tr>
+                }
+            </tbody>
+        </table>
+    </div>
+}

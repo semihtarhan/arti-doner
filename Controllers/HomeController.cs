@@ -41,11 +41,13 @@ public class HomeController(DonerDbContext db, CartService cart) : Controller
         var requested = categories.FirstOrDefault(x =>
             string.Equals(x.Category, kategori, StringComparison.OrdinalIgnoreCase));
 
+        var activeCategory = string.IsNullOrWhiteSpace(requested.Category)
+            ? HomeViewModel.AllCategories
+            : requested.Category;
+
         var model = new HomeViewModel
         {
-            ActiveCategory = string.IsNullOrWhiteSpace(requested.Category)
-                ? categories.FirstOrDefault().Category
-                : requested.Category,
+            ActiveCategory = activeCategory,
             DonerStatusText = status.DonerStatus.GetDescription(),
             DonerStatusTone = status.DonerStatus.Tone(),
             CrowdStatusText = status.CrowdStatus.GetDescription(),
