@@ -1,0 +1,90 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Tavuk döner sandviç">
+  <defs>
+    <linearGradient id="bgDoner" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff7ea" />
+      <stop offset="1" stop-color="#ffe2ba" />
+    </linearGradient>
+    <linearGradient id="breadDoner" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f8d08a" />
+      <stop offset="0.5" stop-color="#eab45f" />
+      <stop offset="1" stop-color="#cf8f3c" />
+    </linearGradient>
+    <linearGradient id="meatDoner" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#e79a4e" />
+      <stop offset="1" stop-color="#b35d1d" />
+    </linearGradient>
+    <radialGradient id="glowDoner" cx="0.5" cy="0.5" r="0.5">
+      <stop offset="0" stop-color="#ffd79b" stop-opacity="0.9" />
+      <stop offset="1" stop-color="#ffd79b" stop-opacity="0" />
+    </radialGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#bgDoner)" />
+  <circle cx="650" cy="110" r="200" fill="url(#glowDoner)" />
+  <circle cx="120" cy="520" r="170" fill="#ffcf9a" opacity="0.35" />
+  <ellipse cx="400" cy="500" rx="290" ry="48" fill="#8b5a2b" opacity="0.12" />
+
+  <!-- fries -->
+  <g transform="translate(600 430) rotate(12)">
+    <g fill="#f4b74d" stroke="#d99a35" stroke-width="3">
+      <rect x="-46" y="-120" width="22" height="130" rx="10" transform="rotate(-16)" />
+      <rect x="-16" y="-140" width="22" height="150" rx="10" transform="rotate(-6)" />
+      <rect x="16" y="-128" width="22" height="138" rx="10" transform="rotate(6)" />
+      <rect x="44" y="-112" width="22" height="122" rx="10" transform="rotate(18)" />
+    </g>
+  </g>
+
+  <!-- sandwich -->
+  <g transform="translate(380 300) rotate(-7)">
+    <!-- bottom bread -->
+    <path d="M-238 46 Q-250 128 -150 136 L150 136 Q250 128 238 46 Z" fill="url(#breadDoner)" />
+    <path d="M-238 46 Q-250 128 -150 136 L150 136 Q250 128 238 46 Z" fill="none" stroke="#b8782f" stroke-width="4" opacity="0.5" />
+
+    <!-- pickles -->
+    <g fill="#7aa63d">
+      <ellipse cx="-150" cy="60" rx="40" ry="18" />
+      <ellipse cx="-60" cy="64" rx="40" ry="18" />
+      <ellipse cx="30" cy="60" rx="40" ry="18" />
+      <ellipse cx="120" cy="64" rx="40" ry="18" />
+    </g>
+
+    <!-- meat -->
+    <path d="M-232 4 Q-210 -16 -160 0 Q-110 16 -60 -2 Q-10 -20 40 0 Q90 18 140 -2 Q196 -20 232 4 L232 46 Q160 62 80 52 Q0 42 -80 54 Q-160 66 -232 46 Z" fill="url(#meatDoner)" />
+    <g stroke="#8f4614" stroke-width="4" opacity="0.35" stroke-linecap="round">
+      <path d="M-150 24 Q-100 12 -50 26" />
+      <path d="M-20 30 Q30 16 84 30" />
+      <path d="M120 26 Q160 16 196 28" />
+    </g>
+
+    <!-- tomato slices -->
+    <g>
+      <circle cx="-120" cy="-4" r="34" fill="#e2452f" />
+      <circle cx="-120" cy="-4" r="22" fill="#f0664b" />
+      <circle cx="10" cy="-8" r="34" fill="#e2452f" />
+      <circle cx="10" cy="-8" r="22" fill="#f0664b" />
+      <circle cx="140" cy="-4" r="34" fill="#e2452f" />
+      <circle cx="140" cy="-4" r="22" fill="#f0664b" />
+    </g>
+
+    <!-- lettuce -->
+    <path d="M-220 -20 Q-190 -44 -160 -22 Q-132 -46 -104 -22 Q-74 -46 -46 -22 Q-16 -46 12 -22 Q42 -46 70 -22 Q100 -46 128 -22 Q158 -46 186 -22 Q212 -40 222 -16 L222 -2 Q170 -24 120 -6 Q70 12 20 -6 Q-30 -24 -80 -6 Q-130 12 -180 -6 Q-206 -14 -220 -2 Z" fill="#5f9b3a" />
+
+    <!-- top bread -->
+    <path d="M-240 -18 Q-240 -168 0 -176 Q240 -168 240 -18 Q170 -44 100 -26 Q30 -8 -40 -26 Q-110 -44 -180 -26 Q-214 -18 -240 -18 Z" fill="url(#breadDoner)" />
+    <path d="M-240 -18 Q-240 -168 0 -176 Q240 -168 240 -18" fill="none" stroke="#b8782f" stroke-width="4" opacity="0.45" />
+    <g fill="#fff3d6" opacity="0.85">
+      <ellipse cx="-130" cy="-112" rx="10" ry="6" transform="rotate(-16 -130 -112)" />
+      <ellipse cx="-56" cy="-136" rx="10" ry="6" transform="rotate(-6 -56 -136)" />
+      <ellipse cx="30" cy="-140" rx="10" ry="6" />
+      <ellipse cx="114" cy="-120" rx="10" ry="6" transform="rotate(12 114 -120)" />
+      <ellipse cx="172" cy="-84" rx="10" ry="6" transform="rotate(24 172 -84)" />
+      <ellipse cx="-182" cy="-76" rx="10" ry="6" transform="rotate(-24 -182 -76)" />
+    </g>
+  </g>
+
+  <!-- steam -->
+  <g fill="none" stroke="#e9a86a" stroke-width="6" stroke-linecap="round" opacity="0.55">
+    <path d="M330 150 Q310 120 330 92 Q350 64 332 36" />
+    <path d="M410 130 Q392 100 412 74 Q432 48 414 20" />
+  </g>
+</svg>

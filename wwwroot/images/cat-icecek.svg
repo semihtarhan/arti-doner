@@ -1,0 +1,61 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Ayran, gazoz ve kola">
+  <defs>
+    <linearGradient id="bgIcecek" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff8ec" />
+      <stop offset="1" stop-color="#ffe6c4" />
+    </linearGradient>
+    <linearGradient id="cola" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8f2a1e" />
+      <stop offset="1" stop-color="#4d120c" />
+    </linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb347" />
+      <stop offset="1" stop-color="#f08a17" />
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#bgIcecek)" />
+  <circle cx="650" cy="120" r="170" fill="#ffd9a0" opacity="0.5" />
+  <ellipse cx="400" cy="510" rx="320" ry="52" fill="#8b5a2b" opacity="0.12" />
+
+  <!-- cola bottle -->
+  <g transform="translate(540 320)">
+    <path d="M-40 -160 L-40 -110 Q-64 -96 -64 -56 L-64 120 Q-64 150 -34 150 L34 150 Q64 150 64 120 L64 -56 Q64 -96 40 -110 L40 -160 Z" fill="url(#cola)" />
+    <rect x="-30" y="-186" width="60" height="30" rx="8" fill="#c62f20" />
+    <rect x="-24" y="-184" width="48" height="8" rx="4" fill="#e8574a" opacity="0.8" />
+    <path d="M-24 -10 Q0 6 24 -10 L24 60 Q0 76 -24 60 Z" fill="#f4e3cf" />
+    <text x="0" y="40" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800" fill="#a11d1d">COLA</text>
+    <rect x="-18" y="-72" width="8" height="190" rx="4" fill="#ffffff" opacity="0.14" />
+  </g>
+
+  <!-- orange bottle -->
+  <g transform="translate(200 330)">
+    <path d="M-38 -140 L-38 -96 Q-60 -84 -60 -46 L-60 116 Q-60 144 -32 144 L32 144 Q60 144 60 116 L60 -46 Q60 -84 38 -96 L38 -140 Z" fill="url(#orange)" />
+    <rect x="-28" y="-166" width="56" height="28" rx="8" fill="#e8ecf2" />
+    <path d="M-22 0 Q0 14 22 0 L22 66 Q0 80 -22 66 Z" fill="#fff5e6" opacity="0.95" />
+    <text x="0" y="44" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="800" fill="#d97312">PORTAKAL</text>
+    <circle cx="0" cy="-40" r="16" fill="#ff9f1c" opacity="0.75" />
+    <rect x="-16" y="-60" width="7" height="176" rx="4" fill="#ffffff" opacity="0.2" />
+  </g>
+
+  <!-- ayran glass -->
+  <g transform="translate(370 340)">
+    <path d="M-64 -130 L64 -130 L52 126 Q0 146 -52 126 Z" fill="#eef6ff" opacity="0.9" />
+    <path d="M-60 -40 L60 -40 L52 120 Q0 140 -52 120 Z" fill="#ffffff" />
+    <ellipse cx="0" cy="-40" rx="60" ry="16" fill="#ffffff" />
+    <path d="M-52 -54 Q-26 -74 0 -54 Q26 -34 52 -54" fill="none" stroke="#ffffff" stroke-width="8" opacity="0.85" stroke-linecap="round" />
+    <g fill="#e2edf8">
+      <circle cx="-22" cy="10" r="7" />
+      <circle cx="20" cy="38" r="6" />
+      <circle cx="-8" cy="70" r="5" />
+      <circle cx="30" cy="86" r="4" />
+    </g>
+    <rect x="-46" y="-24" width="8" height="130" rx="4" fill="#cfe0f3" opacity="0.6" />
+  </g>
+
+  <g fill="#bfe3ff" opacity="0.7">
+    <circle cx="120" cy="470" r="8" />
+    <circle cx="660" cy="450" r="7" />
+    <circle cx="700" cy="480" r="5" />
+  </g>
+</svg>

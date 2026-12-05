@@ -54,7 +54,7 @@ dotnet run
 → http://localhost:5006
 
 Uygulama açılışta bekleyen migration'ları uygular ve veritabanı boşsa başlangıç verisini ekler
-(23 menü ürünü, 8 içerik, dükkan durumu). Mevcut veri asla ezilmez.
+(23 menü ürünü, 5 içerik, dükkan durumu). Mevcut veri asla ezilmez.
 
 ## Ortam Değişkenleri (Canlı)
 
@@ -76,7 +76,7 @@ Render'da `:` yerine `__` kullanılır.
 
 ## Sipariş Akışı
 
-1. Müşteri menüden ürün seçer, içerikleri (patates, domates, turşu, soğan, soslar) ekler/çıkarır.
+1. Müşteri menüden ürün seçer, içerikleri (patates, domates, turşu, ketçap, mayonez) ekler/çıkarır.
 2. Sepet session'da tutulur; **fiyat her zaman sunucuda DB'den hesaplanır**, istemciden fiyat kabul edilmez.
 3. Checkout'ta ad soyad, e-posta ve sipariş notu alınır; sipariş `PendingVerification` olarak kaydedilir.
 4. 6 haneli kod e-postayla gönderilir; veritabanında HMAC-SHA256 ile hash'lenmiş tutulur.

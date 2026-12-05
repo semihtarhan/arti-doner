@@ -1,24 +1,46 @@
 ﻿@model HomeViewModel
 @{
     ViewData["Title"] = "Tavuk Döner";
-    var categoryIcons = new Dictionary<string, string>
+
+    string Slug(string category) => category switch
     {
-        ["Döner"] = "🌯",
-        ["Menü"] = "🍟",
-        ["Tabak"] = "🍽️",
-        ["Çorba"] = "🥣",
-        ["Yan Ürün"] = "🍟",
-        ["İçecek"] = "🥤"
+        "Döner" => "doner",
+        "Menü" => "menu",
+        "Tabak" => "tabak",
+        "Çorba" => "corba",
+        "Yan Ürün" => "yanurun",
+        _ => "icecek"
     };
+
+    string TileClass(string category) => category switch
+    {
+        "Döner" => "tile-doner",
+        "Menü" => "tile-menu",
+        "Tabak" => "tile-tabak",
+        "Çorba" => "tile-corba",
+        "Yan Ürün" => "tile-yanurun",
+        _ => "tile-icecek"
+    };
+
+    string Tagline(string category) => category switch
+    {
+        "Döner" => "Taze ekmek, bol tavuk döner. İçeriğini istediğin gibi düzenle.",
+        "Menü" => "Döner + patates + ayran. Doyurucu ve pratik.",
+        "Tabak" => "Porsiyon döner ve yan lezzetler bir arada.",
+        "Çorba" => "Günün sıcak çorbası, limon ve kızarmış ekmekle.",
+        "Yan Ürün" => "Çıtır çıtır atıştırmalıklar sofrana renk katar.",
+        _ => "Soğuk içecekler; ayran, gazoz ve daha fazlası."
+    };
+
 }
 
 <section class="hero">
     <div class="hero-copy">
-        <span class="eyebrow">Tavuk Döner · Gel-Al</span>
-        <h1>Sıcak döner,<br />kapıda değil, tezgahta.</h1>
+        <span class="eyebrow">Artı Döner · Tavuk Döner</span>
+        <h1>Taze döner,<br />sıcak ekmek, bol lezzet.</h1>
         <p class="hero-text">
-            Artı Döner'de her sipariş taze hazırlanır. Menünü seç, içeriğini istediğin gibi düzenle,
-            gel-al saatinde tezgahtan al.
+            Her sipariş özenle hazırlanır. Menünü seç, içeriğini kendine göre düzenle,
+            hazır olduğunda sıcak sıcak teslim al.
         </p>
 
         <div class="status-row">
@@ -43,9 +65,79 @@
             <a class="btn-ghost" asp-controller="Order" asp-action="Track">Siparişimi Takip Et</a>
         </div>
     </div>
-    <div class="hero-badge">
-        <span class="hero-badge-plus">+</span>
-        <span>Gel-Al</span>
+
+    <div class="hero-visual">
+        <img src="~/images/hero-doner.svg" alt="Sıcak tavuk döner sandviç" />
+        <div class="hero-float hero-float-top">
+            <span class="float-icon">🔥</span>
+            <div>
+                <strong>Sıcak servis</strong>
+                <small>Tezgahtan taze</small>
+            </div>
+        </div>
+        <div class="hero-float hero-float-bottom">
+            <span class="float-icon">🥙</span>
+            <div>
+                <strong>İçerik senin</strong>
+                <small>Ekle, çıkar — ücretsiz</small>
+            </div>
+        </div>
+    </div>
+</section>
+
+<section class="trust-strip">
+    <div class="trust-item">
+        <span>🍗</span>
+        <div>
+            <strong>Taze tavuk döner</strong>
+            <p>Günlük hazırlanır, siparişin üzerine kesilir.</p>
+        </div>
+    </div>
+    <div class="trust-item">
+        <span>🧾</span>
+        <div>
+            <strong>Güvenli sipariş</strong>
+            <p>E-posta ile tek kullanımlık doğrulama.</p>
+        </div>
+    </div>
+    <div class="trust-item">
+        <span>⏱️</span>
+        <div>
+            <strong>Hızlı gel-al</strong>
+            <p>Hazır olduğunda haber veririz, tezgahtan alırsın.</p>
+        </div>
+    </div>
+</section>
+
+<section class="pickup-note">
+    <span class="pickup-icon">⏰</span>
+    <p>
+        <strong>Siparişiniz onaylandıktan sonra 10 dakika içinde dükkanda olmanız rica olunur.</strong>
+        <span>Siparişin sıcak ve taze kalması için bu süreye özen gösteriyoruz.</span>
+    </p>
+</section>
+
+<section class="category-showcase">
+    <div class="section-head">
+        <div>
+            <span class="eyebrow">Kategoriler</span>
+            <h2>Ne canın çekiyor?</h2>
+        </div>
+        <p class="section-note">Bir kategori seç, ürünler hemen aşağıda listelensin.</p>
+    </div>
+
+    <div class="category-tiles">
+        @foreach (var category in Model.Categories)
+        {
+            <a class="category-tile @TileClass(category.Category)"
+               asp-action="Index" asp-fragment="menu" asp-route-kategori="@category.Category">
+                <img src="~/images/cat-@(Slug(category.Category)).svg" alt="@category.Category" loading="lazy" />
+                <div class="tile-body">
+                    <strong>@category.Category</strong>
+                    <small>@category.Items.Count ürün</small>
+                </div>
+            </a>
+        }
     </div>
 </section>
 
@@ -53,7 +145,7 @@
     <div class="section-head">
         <div>
             <span class="eyebrow">Menü</span>
-            <h2>Ne yersin?</h2>
+            <h2>Menüyü keşfet</h2>
         </div>
         <p class="section-note">Fiyatlar sunucuda güncel menüden hesaplanır. İçerik değişiklikleri ücretsizdir.</p>
     </div>
@@ -63,13 +155,40 @@
         <p class="empty-state">Menü şu anda hazırlanıyor. Lütfen daha sonra tekrar bakın.</p>
     }
 
+    <div class="menu-tabs" role="tablist" aria-label="Menü kategorileri">
+        @foreach (var category in Model.Categories)
+        {
+            var isActive = category.Category == Model.ActiveCategory;
+            <button type="button"
+                    class="menu-tab @(isActive ? "is-active" : null)"
+                    role="tab"
+                    id="tab-@Slug(category.Category)"
+                    aria-controls="panel-@Slug(category.Category)"
+                    aria-selected="@(isActive ? "true" : "false")"
+                    data-category="@Slug(category.Category)">
+                <img src="~/images/cat-@(Slug(category.Category)).svg" alt="" loading="lazy" />
+                <span>@category.Category</span>
+            </button>
+        }
+    </div>
+
     @foreach (var category in Model.Categories)
     {
-        <div class="category-block">
-            <h3 class="category-title">
-                <span>@(categoryIcons.TryGetValue(category.Category, out var icon) ? icon : "🍴")</span>
-                @category.Category
-            </h3>
+        var slug = Slug(category.Category);
+        var isActive = category.Category == Model.ActiveCategory;
+        <section id="panel-@slug"
+                 class="menu-panel @(isActive ? "is-active" : null)"
+                 role="tabpanel"
+                 aria-labelledby="tab-@slug"
+                 data-category="@slug"
+                 hidden="@(!isActive)">
+            <div class="panel-banner @TileClass(category.Category)">
+                <img src="~/images/cat-@(slug).svg" alt="" loading="lazy" />
+                <div class="panel-banner-copy">
+                    <span class="eyebrow">@category.Category</span>
+                    <h3>@Tagline(category.Category)</h3>
+                </div>
+            </div>
 
             <div class="menu-grid">
                 @foreach (var item in category.Items)
@@ -116,21 +235,6 @@
                     </article>
                 }
             </div>
-        </div>
+        </section>
     }
-</section>
-
-<section class="info-strip">
-    <div>
-        <strong>Sadece gel-al</strong>
-        <p>Kurye yok, adres yok. Siparişiniz hazır olduğunda tezgahtan teslim alırsınız.</p>
-    </div>
-    <div>
-        <strong>E-posta doğrulama</strong>
-        <p>Siparişiniz, e-postanıza gelen 6 haneli kod doğrulanmadan mutfağa düşmez.</p>
-    </div>
-    <div>
-        <strong>Güncel fiyat</strong>
-        <p>Toplam tutar her zaman sunucuda, güncel menü fiyatlarından hesaplanır.</p>
-    </div>
 </section>

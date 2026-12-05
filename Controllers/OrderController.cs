@@ -142,13 +142,13 @@ public class OrderController(
 
         await TrySendVerificationEmailAsync(created.Order, created.PlainCode, cancellationToken);
 
-        return RedirectToAction(nameof(Verify), new { code = created.Order.OrderCode });
+        return RedirectToAction(nameof(Verify), new { orderCode = created.Order.OrderCode });
     }
 
     [HttpGet]
-    public async Task<IActionResult> Verify(string code, CancellationToken cancellationToken)
+    public async Task<IActionResult> Verify(string orderCode, CancellationToken cancellationToken)
     {
-        var order = await orders.GetByCodeAsync(code, cancellationToken);
+        var order = await orders.GetByCodeAsync(orderCode, cancellationToken);
 
         if (order is null)
         {
@@ -157,7 +157,7 @@ public class OrderController(
 
         if (order.IsEmailVerified)
         {
-            return RedirectToAction(nameof(Success), new { code = order.OrderCode });
+            return RedirectToAction(nameof(Success), new { orderCode = order.OrderCode });
         }
 
         var model = await BuildVerifyViewModelAsync(order, cancellationToken);
@@ -177,7 +177,7 @@ public class OrderController(
 
         if (order.IsEmailVerified)
         {
-            return RedirectToAction(nameof(Success), new { code = order.OrderCode });
+            return RedirectToAction(nameof(Success), new { orderCode = order.OrderCode });
         }
 
         if (!ModelState.IsValid)
@@ -191,7 +191,7 @@ public class OrderController(
 
         if (result.Outcome == VerifyOutcome.Success)
         {
-            return RedirectToAction(nameof(Success), new { code = order.OrderCode });
+            return RedirectToAction(nameof(Success), new { orderCode = order.OrderCode });
         }
 
         var failedModel = await BuildVerifyViewModelAsync(order, cancellationToken);
@@ -213,14 +213,14 @@ public class OrderController(
 
         if (order.IsEmailVerified)
         {
-            return RedirectToAction(nameof(Success), new { code = order.OrderCode });
+            return RedirectToAction(nameof(Success), new { orderCode = order.OrderCode });
         }
 
         if (!await verificationCodes.CanResendAsync(order, cancellationToken))
         {
             TempData["Message"] = "Yeni kod istemek için biraz bekleyin veya saatlik limite ulaştınız.";
             TempData["MessageTone"] = "warning";
-            return RedirectToAction(nameof(Verify), new { code = order.OrderCode });
+            return RedirectToAction(nameof(Verify), new { orderCode = order.OrderCode });
         }
 
         var plainCode = await verificationCodes.IssueAsync(order, cancellationToken);
@@ -228,13 +228,13 @@ public class OrderController(
 
         TempData["Message"] = "Yeni doğrulama kodu gönderildi.";
         TempData["MessageTone"] = "success";
-        return RedirectToAction(nameof(Verify), new { code = order.OrderCode });
+        return RedirectToAction(nameof(Verify), new { orderCode = order.OrderCode });
     }
 
     [HttpGet]
-    public async Task<IActionResult> Success(string code, CancellationToken cancellationToken)
+    public async Task<IActionResult> Success(string orderCode, CancellationToken cancellationToken)
     {
-        var order = await orders.GetByCodeAsync(code, cancellationToken);
+        var order = await orders.GetByCodeAsync(orderCode, cancellationToken);
 
         if (order is null)
         {
@@ -243,7 +243,7 @@ public class OrderController(
 
         if (!order.IsEmailVerified)
         {
-            return RedirectToAction(nameof(Verify), new { code = order.OrderCode });
+            return RedirectToAction(nameof(Verify), new { orderCode = order.OrderCode });
         }
 
         return View(order);

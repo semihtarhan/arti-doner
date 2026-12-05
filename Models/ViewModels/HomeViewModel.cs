@@ -38,6 +38,8 @@ public sealed class HomeViewModel
 
     public IReadOnlyList<(string Category, IReadOnlyList<MenuItemCard> Items)> Categories { get; init; } = [];
 
+    public string? ActiveCategory { get; init; }
+
     public int CartCount { get; init; }
 
     public string? Message { get; init; }

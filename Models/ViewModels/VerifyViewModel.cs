@@ -4,7 +4,7 @@ namespace ArtiDoner.Models.ViewModels;
 
 public sealed class VerifyViewModel
 {
-    [Required]
+    [Required(ErrorMessage = "Sipariş kodu zorunludur.")]
     public string OrderCode { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Doğrulama kodunu girin.")]

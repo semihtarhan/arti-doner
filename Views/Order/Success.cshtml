@@ -57,6 +57,8 @@
             <strong>@Model.TotalPrice.ToString("0.##") ₺</strong>
         </div>
 
+        <partial name="_PickupNote" />
+
         <div class="success-actions">
             <a class="btn-warm" asp-action="Track">Sipariş Takibi</a>
             <a class="btn-ghost" asp-controller="Home" asp-action="Index">Ana sayfaya dön</a>

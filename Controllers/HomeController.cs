@@ -12,7 +12,7 @@ public class HomeController(DonerDbContext db, CartService cart) : Controller
 {
     private static readonly string[] CategoryOrder = ["Döner", "Menü", "Tabak", "Çorba", "Yan Ürün", "İçecek"];
 
-    public async Task<IActionResult> Index(CancellationToken cancellationToken)
+    public async Task<IActionResult> Index(string? kategori, CancellationToken cancellationToken)
     {
         var status = await db.ShopStatuses
             .AsNoTracking()
@@ -23,7 +23,7 @@ public class HomeController(DonerDbContext db, CartService cart) : Controller
             .Include(x => x.Ingredients)
             .ThenInclude(x => x.Ingredient)
             .Where(x => x.IsAvailable)
-            .OrderBy(x => x.Name)
+            .OrderBy(x => x.Id)
             .ToListAsync(cancellationToken);
 
         var categories = items
@@ -38,8 +38,14 @@ public class HomeController(DonerDbContext db, CartService cart) : Controller
                     .ToList()))
             .ToList();
 
+        var requested = categories.FirstOrDefault(x =>
+            string.Equals(x.Category, kategori, StringComparison.OrdinalIgnoreCase));
+
         var model = new HomeViewModel
         {
+            ActiveCategory = string.IsNullOrWhiteSpace(requested.Category)
+                ? categories.FirstOrDefault().Category
+                : requested.Category,
             DonerStatusText = status.DonerStatus.GetDescription(),
             DonerStatusTone = status.DonerStatus.Tone(),
             CrowdStatusText = status.CrowdStatus.GetDescription(),

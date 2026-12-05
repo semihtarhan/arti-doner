@@ -8,7 +8,7 @@ public static class SeedData
 {
     private static readonly string[] SandwichIngredients = ["Patates", "Domates", "Turşu"];
     private static readonly string[] PlateIngredients = ["Patates", "Domates"];
-    private static readonly string[] OptionalIngredients = ["Soğan", "Marul", "Mayonez", "Ketçap", "Acı Sos"];
+    private static readonly string[] OptionalIngredients = ["Mayonez", "Ketçap"];
 
     private sealed record SeedMenuItem(
         string Name,
