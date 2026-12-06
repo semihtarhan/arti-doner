@@ -25,6 +25,10 @@ public sealed class TrackResultViewModel
 
     public string? Note { get; init; }
 
+    public int? TableNumber { get; init; }
+
+    public int? GuestCount { get; init; }
+
     public IReadOnlyList<TrackItemViewModel> Items { get; init; } = [];
 }
 

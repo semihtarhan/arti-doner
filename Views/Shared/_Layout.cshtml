@@ -71,6 +71,7 @@
             <div>
                 <strong>Artı Döner</strong>
                 <p>Taze tavuk döner · Gel-Al sipariş</p>
+                <p class="footer-hours">Pazartesi–Cuma 11:00–21:00 · Cumartesi–Pazar 11:00–20:00</p>
             </div>
             <div class="footer-links">
                 <a asp-controller="Home" asp-action="Index">Menü</a>
@@ -82,6 +83,8 @@
             &copy; @DateTime.Now.Year Artı Döner. Tüm hakları saklıdır.
         </div>
     </footer>
+
+    <div class="ad-toast-stack" id="ad-toast-stack" aria-live="polite" aria-atomic="false"></div>
 
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>

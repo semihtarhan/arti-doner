@@ -63,6 +63,10 @@ else
                             @order.CustomerName · @order.CustomerEmail ·
                             @order.CreatedAt.ToLocalTime().ToString("dd.MM HH:mm")
                         </p>
+                        @if (order.TableNumber is not null)
+                        {
+                            <span class="table-badge">🪑 Masa @order.TableNumber · @order.GuestCount kişi</span>
+                        }
                     </div>
                     <strong class="order-total">@order.Total.ToString("0.##") ₺</strong>
                 </header>

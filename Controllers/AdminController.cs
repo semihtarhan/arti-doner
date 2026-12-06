@@ -633,6 +633,8 @@ public class AdminController(
         CreatedAt = order.CreatedAt,
         Status = order.Status,
         ItemCount = order.Items.Sum(x => x.Quantity),
+        TableNumber = order.TableNumber,
+        GuestCount = order.GuestCount,
         Items = order.Items
             .Select(x => new AdminOrderItemRow
             {

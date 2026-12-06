@@ -34,6 +34,14 @@
             }
         </div>
 
+        @if (Model.TableNumber is not null)
+        {
+            <div class="summary-row">
+                <span>Masa</span>
+                <strong>Masa @Model.TableNumber · @Model.GuestCount kişi</strong>
+            </div>
+        }
+
         <div class="summary-row total">
             <span>Toplam</span>
             <strong>@Model.Total.ToString("0.##") ₺</strong>

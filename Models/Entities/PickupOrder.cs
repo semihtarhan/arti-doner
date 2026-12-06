@@ -26,6 +26,12 @@ public class PickupOrder
     [StringLength(500)]
     public string? CustomerNote { get; set; }
 
+    /// <summary>Masada servis istendiyse seçilen masa numarası (1-11).</summary>
+    public int? TableNumber { get; set; }
+
+    /// <summary>Masa rezervasyonundaki kişi sayısı.</summary>
+    public int? GuestCount { get; set; }
+
     public decimal TotalPrice { get; set; }
 
     public OrderStatus Status { get; set; } = OrderStatus.PendingVerification;

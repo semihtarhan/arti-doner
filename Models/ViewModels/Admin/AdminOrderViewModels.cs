@@ -22,6 +22,10 @@ public sealed class AdminOrderRow
 
     public int ItemCount { get; init; }
 
+    public int? TableNumber { get; init; }
+
+    public int? GuestCount { get; init; }
+
     public IReadOnlyList<AdminOrderItemRow> Items { get; init; } = [];
 }
 

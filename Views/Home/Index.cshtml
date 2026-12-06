@@ -1,4 +1,4 @@
-﻿@model HomeViewModel
+@model HomeViewModel
 @{
     ViewData["Title"] = "Tavuk Döner";
 
@@ -35,11 +35,14 @@
         </p>
 
         <div class="status-row">
-            <div class="status-pill tone-@Model.DonerStatusTone">
-                <span class="status-dot"></span>
-                <div>
+            <div class="doner-status-card tone-@Model.DonerStatusTone">
+                <img src="~/images/@Model.DonerStatusImage"
+                     alt="Döner durumu: @Model.DonerStatusText"
+                     class="doner-status-image" />
+                <div class="doner-status-copy">
                     <small>Döner Durumu</small>
                     <strong>@Model.DonerStatusText</strong>
+                    <span>Tezgâhtaki son durum</span>
                 </div>
             </div>
             <div class="status-pill tone-@Model.CrowdStatusTone">
@@ -100,19 +103,11 @@
     </div>
 </section>
 
-<section class="pickup-note">
-    <span class="pickup-icon">⏰</span>
-    <p>
-        <strong>Siparişiniz onaylandıktan sonra 10 dakika içinde dükkanda olmanız rica olunur.</strong>
-        <span>Siparişin sıcak ve taze kalması için bu süreye özen gösteriyoruz.</span>
-    </p>
-</section>
-
 <section class="category-showcase">
     <div class="section-head">
         <div>
             <span class="eyebrow">Kategoriler</span>
-            <h2>Ne canın çekiyor?</h2>
+            <h2>Canın ne çekiyor?</h2>
         </div>
         <p class="section-note">Bir kategori seç, ürünler hemen aşağıda listelensin.</p>
     </div>

@@ -10,7 +10,6 @@
         <h1 class="panel-title">Siparişiniz mutfakta!</h1>
         <p class="panel-text">
             Teşekkürler <strong>@Model.CustomerName</strong>. Siparişiniz e-posta ile doğrulandı ve mutfağa iletildi.
-            Hazır olduğunda tezgahtan teslim alabilirsiniz.
         </p>
 
         <div class="order-code-box">
@@ -25,8 +24,15 @@
         </div>
         <div class="summary-row">
             <span>Teslim</span>
-            <strong>Gel-Al</strong>
+            <strong>@(Model.TableNumber is not null ? "Masada servis" : "Gel-Al")</strong>
         </div>
+        @if (Model.TableNumber is not null)
+        {
+            <div class="summary-row">
+                <span>Masa</span>
+                <strong>Masa @Model.TableNumber · @Model.GuestCount kişi</strong>
+            </div>
+        }
         <div class="summary-row">
             <span>Sipariş zamanı</span>
             <strong>@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</strong>

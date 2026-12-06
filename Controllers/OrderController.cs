@@ -39,11 +39,13 @@ public class OrderController(
             .Include(x => x.Ingredients)
             .FirstOrDefaultAsync(x => x.Id == menuItemId, cancellationToken);
 
+        var isAjax = IsAjaxRequest();
+
         if (item is null || !item.IsAvailable)
         {
-            TempData["Message"] = "Bu ürün şu anda satışta değil.";
-            TempData["MessageTone"] = "danger";
-            return RedirectToAction(nameof(HomeController.Index), "Home", null, "menu");
+            return isAjax
+                ? Json(new { ok = false, message = "Bu ürün şu anda satışta değil." })
+                : RedirectToHomeWithMessage("Bu ürün şu anda satışta değil.", "danger", "menu");
         }
 
         var allowed = item.Ingredients.Select(x => x.IngredientId).ToHashSet();
@@ -51,21 +53,47 @@ public class OrderController(
 
         if (!cart.TryAdd(item.Id, quantity, selected, out var error))
         {
-            TempData["Message"] = error;
-            TempData["MessageTone"] = "warning";
-            return RedirectToAction(nameof(HomeController.Index), "Home", null, "menu");
+            return isAjax
+                ? Json(new { ok = false, message = error })
+                : RedirectToHomeWithMessage(error ?? "Ürün sepete eklenemedi.", "warning", "menu");
         }
 
-        TempData["Message"] = $"{item.Name} sepete eklendi.";
-        TempData["MessageTone"] = "success";
-        return RedirectToAction(nameof(HomeController.Index), "Home", null, "menu");
+        if (isAjax)
+        {
+            return Json(new
+            {
+                ok = true,
+                message = $"{item.Name} sepetinize eklendi.",
+                cartCount = cart.Count
+            });
+        }
+
+        return RedirectToHomeWithMessage($"{item.Name} sepete eklendi.", "success", "menu");
     }
 
     [HttpPost]
     [ValidateAntiForgeryToken]
-    public IActionResult UpdateQuantity(Guid lineId, int quantity)
+    public async Task<IActionResult> UpdateQuantity(Guid lineId, int quantity, CancellationToken cancellationToken)
     {
         cart.UpdateQuantity(lineId, quantity);
+        var view = await orders.BuildCartViewAsync(cart.GetLines(), cancellationToken);
+
+        if (IsAjaxRequest())
+        {
+            var line = view.Lines.FirstOrDefault(x => x.Source.Id == lineId);
+
+            return Json(new
+            {
+                ok = true,
+                removed = line is null,
+                quantity = line?.Quantity ?? 0,
+                lineTotal = line?.LineTotal ?? 0m,
+                total = view.Total,
+                count = view.Count,
+                hasUnavailable = view.HasUnavailable
+            });
+        }
+
         return RedirectToAction(nameof(Cart));
     }
 
@@ -74,6 +102,12 @@ public class OrderController(
     public IActionResult Remove(Guid lineId)
     {
         cart.Remove(lineId);
+
+        if (IsAjaxRequest())
+        {
+            return Json(new { ok = true, count = cart.Count });
+        }
+
         TempData["Message"] = "Ürün sepetten çıkarıldı.";
         TempData["MessageTone"] = "info";
         return RedirectToAction(nameof(Cart));
@@ -91,10 +125,7 @@ public class OrderController(
             return RedirectToAction(nameof(HomeController.Index), "Home", null, "menu");
         }
 
-        return View(new CheckoutViewModel
-        {
-            Cart = await orders.BuildCartViewAsync(lines, cancellationToken)
-        });
+        return View(await BuildCheckoutViewModelAsync(new CheckoutViewModel(), cancellationToken));
     }
 
     [HttpPost]
@@ -102,7 +133,7 @@ public class OrderController(
     public async Task<IActionResult> Checkout(CheckoutViewModel model, CancellationToken cancellationToken)
     {
         var lines = cart.GetLines();
-        model.Cart = await orders.BuildCartViewAsync(lines, cancellationToken);
+        await PopulateCheckoutMetaAsync(model, cancellationToken);
 
         if (model.Cart.IsEmpty)
         {
@@ -121,6 +152,47 @@ public class OrderController(
             return View(model);
         }
 
+        int? tableNumber = null;
+        int? guestCount = null;
+
+        if (model.WantsTable)
+        {
+            if (model.TableNumber is null)
+            {
+                ModelState.AddModelError(nameof(model.TableNumber), "Krokiden bir masa seçin.");
+            }
+            else if (!DiningTables.IsValid(model.TableNumber.Value))
+            {
+                ModelState.AddModelError(nameof(model.TableNumber), "Seçilen masa bulunamadı.");
+            }
+            else if (model.OccupiedTables.Contains(model.TableNumber.Value))
+            {
+                ModelState.AddModelError(nameof(model.TableNumber), "Bu masa şu anda dolu, başka bir masa seçin.");
+            }
+
+            if (model.GuestCount is null)
+            {
+                ModelState.AddModelError(nameof(model.GuestCount), "Kişi sayısını seçin.");
+            }
+
+            if (!ShopHours.IsReservationAllowedAt(ShopHours.UtcNow))
+            {
+                ModelState.AddModelError(string.Empty,
+                    $"Şu anda masa rezervasyonu alınamıyor. Bugünkü çalışma saatlerimiz {ShopHours.TodayHoursText(ShopHours.UtcNow)}.");
+            }
+
+            if (ModelState.IsValid)
+            {
+                tableNumber = model.TableNumber;
+                guestCount = model.GuestCount;
+            }
+        }
+
+        if (!ModelState.IsValid)
+        {
+            return View(model);
+        }
+
         CreatedOrder created;
 
         try
@@ -130,6 +202,8 @@ public class OrderController(
                 model.CustomerName,
                 model.CustomerEmail,
                 model.CustomerNote,
+                tableNumber,
+                guestCount,
                 cancellationToken);
         }
         catch (OrderValidationException ex)
@@ -285,6 +359,8 @@ public class OrderController(
             CreatedAt = order.CreatedAt,
             Total = order.TotalPrice,
             Note = order.CustomerNote,
+            TableNumber = order.TableNumber,
+            GuestCount = order.GuestCount,
             Items = order.Items
                 .Select(x => new TrackItemViewModel
                 {
@@ -366,6 +442,7 @@ public class OrderController(
             {itemLines}
 
             Toplam: {order.TotalPrice:0.##} TL
+            {(order.TableNumber is not null ? $"Masa: {order.TableNumber} · {order.GuestCount} kişi" : "Teslim: Gel-Al")}
 
             Bu siparişi siz vermediyseniz bu e-postayı yok sayabilirsiniz.
             """;
@@ -387,6 +464,7 @@ public class OrderController(
                   {rows}
                   <tr><td style="padding:10px 0 0;font-weight:700;">Toplam</td><td style="padding:10px 0 0;text-align:right;font-weight:700;">{order.TotalPrice:0.##} TL</td></tr>
                 </table>
+                <p style="margin:14px 0 0;color:#7b5b45;font-size:14px;">{(order.TableNumber is not null ? $"Masa {order.TableNumber} · {order.GuestCount} kişi" : "Gel-Al teslim")}</p>
                 <p style="margin-top:22px;font-size:13px;color:#9a7b64;">Bu siparişi siz vermediyseniz bu e-postayı yok sayabilirsiniz.</p>
               </div>
             </div>
@@ -395,10 +473,32 @@ public class OrderController(
         return (subject, html, text);
     }
 
-    private IActionResult RedirectToHomeWithMessage(string message, string tone)
+    private bool IsAjaxRequest() =>
+        string.Equals(Request.Headers["X-Requested-With"], "XMLHttpRequest", StringComparison.OrdinalIgnoreCase);
+
+    private async Task<CheckoutViewModel> BuildCheckoutViewModelAsync(
+        CheckoutViewModel model,
+        CancellationToken cancellationToken)
+    {
+        await PopulateCheckoutMetaAsync(model, cancellationToken);
+        return model;
+    }
+
+    private async Task PopulateCheckoutMetaAsync(CheckoutViewModel model, CancellationToken cancellationToken)
+    {
+        var now = ShopHours.UtcNow;
+
+        model.Cart = await orders.BuildCartViewAsync(cart.GetLines(), cancellationToken);
+        model.OccupiedTables = await orders.GetOccupiedTablesAsync(now, cancellationToken);
+        model.ReservationAllowed = ShopHours.IsReservationAllowedAt(now);
+        model.IsOpenNow = ShopHours.IsOpenAt(now);
+        model.TodayHours = ShopHours.TodayHoursText(now);
+    }
+
+    private IActionResult RedirectToHomeWithMessage(string message, string tone, string? fragment = null)
     {
         TempData["Message"] = message;
         TempData["MessageTone"] = tone;
-        return RedirectToAction(nameof(HomeController.Index), "Home");
+        return RedirectToAction(nameof(HomeController.Index), "Home", null, fragment);
     }
 }

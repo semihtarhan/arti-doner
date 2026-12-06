@@ -19,5 +19,29 @@ public sealed class CheckoutViewModel
     [Display(Name = "Sipariş Notu")]
     public string? CustomerNote { get; set; }
 
+    [Display(Name = "Masada servis")]
+    public bool WantsTable { get; set; }
+
+    [Range(1, 11, ErrorMessage = "Bir masa seçin.")]
+    [Display(Name = "Masa")]
+    public int? TableNumber { get; set; }
+
+    [Range(ShopHours.MinGuests, ShopHours.MaxGuests,
+        ErrorMessage = "Kişi sayısı 1 ile 8 arasında olmalıdır.")]
+    [Display(Name = "Kişi Sayısı")]
+    public int? GuestCount { get; set; }
+
     public CartView Cart { get; set; } = new();
+
+    public IReadOnlyList<int> OccupiedTables { get; set; } = [];
+
+    public bool ReservationAllowed { get; set; } = true;
+
+    public string TodayHours { get; set; } = string.Empty;
+
+    public bool IsOpenNow { get; set; }
+
+    public IReadOnlyList<DiningTable> Tables => DiningTables.All;
+
+    public IReadOnlyList<(string Day, string Hours)> WeeklyHours => ShopHours.WeeklyHours();
 }

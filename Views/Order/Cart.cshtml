@@ -6,7 +6,7 @@
 <div class="page-head">
     <span class="eyebrow">Gel-Al</span>
     <h1>Sepetim</h1>
-    <p>Ürünleri kontrol et, adetleri güncelle, sonra devam et.</p>
+    <p>Adetleri değiştirdiğinizde toplam anında güncellenir.</p>
 </div>
 
 @if (Model.IsEmpty)
@@ -18,11 +18,13 @@
 }
 else
 {
+    @Html.AntiForgeryToken()
+
     <div class="cart-layout">
         <div class="cart-lines">
             @foreach (var line in Model.Lines)
             {
-                <article class="cart-line @(line.IsAvailable ? "" : "is-unavailable")">
+                <article class="cart-line @(line.IsAvailable ? "" : "is-unavailable")" data-cart-line data-line-id="@line.Source.Id">
                     <div class="cart-line-main">
                         <div>
                             <h3>@line.Name</h3>
@@ -49,17 +51,24 @@ else
                         </div>
 
                         <div class="cart-line-side">
-                            <strong class="line-total">@line.LineTotal.ToString("0.##") ₺</strong>
+                            <strong class="line-total" data-line-total>@line.LineTotal.ToString("0.##") ₺</strong>
 
                             <div class="line-actions">
-                                <form asp-action="UpdateQuantity" method="post" class="qty-form">
-                                    <input type="hidden" name="lineId" value="@line.Source.Id" />
-                                    <label class="qty">
-                                        <span>Adet</span>
-                                        <input type="number" name="quantity" value="@line.Quantity" min="0" max="10" />
-                                    </label>
-                                    <button type="submit" class="btn-mini">Güncelle</button>
-                                </form>
+                                <label class="qty">
+                                    <span>Adet</span>
+                                    <span class="qty-stepper">
+                                        <button type="button" class="qty-step" data-step="-1" aria-label="Azalt">−</button>
+                                        <input type="number"
+                                               value="@line.Quantity"
+                                               min="0"
+                                               max="10"
+                                               inputmode="numeric"
+                                               data-cart-qty
+                                               data-line-id="@line.Source.Id"
+                                               aria-label="@line.Name adedi" />
+                                        <button type="button" class="qty-step" data-step="1" aria-label="Arttır">+</button>
+                                    </span>
+                                </label>
 
                                 <form asp-action="Remove" method="post">
                                     <input type="hidden" name="lineId" value="@line.Source.Id" />
@@ -76,15 +85,15 @@ else
             <h3>Sipariş Özeti</h3>
             <div class="summary-row">
                 <span>Ürün adedi</span>
-                <strong>@Model.Count</strong>
+                <strong data-cart-count>@Model.Count</strong>
             </div>
             <div class="summary-row">
                 <span>Ara toplam</span>
-                <strong>@Model.Total.ToString("0.##") ₺</strong>
+                <strong data-cart-total>@Model.Total.ToString("0.##") ₺</strong>
             </div>
             <div class="summary-row total">
                 <span>Toplam</span>
-                <strong>@Model.Total.ToString("0.##") ₺</strong>
+                <strong data-cart-total>@Model.Total.ToString("0.##") ₺</strong>
             </div>
 
             @if (Model.HasUnavailable)

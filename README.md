@@ -84,6 +84,18 @@ Render'da `:` yerine `__` kullanılır.
 | `Smtp__User`, `Smtp__Password` | SMTP kimlik bilgileri |
 | `Smtp__FromAddress`, `Smtp__FromName` | Gönderici adresi ve adı |
 
+## Masa Rezervasyonu
+
+Müşteri, sipariş verirken isteğe bağlı olarak "masada servis" seçebilir.
+Kroki üzerinden boş bir masa seçer ve kişi sayısını belirtir.
+
+- Masalar: 11 masa (kroki: `wwwroot/images/kroki.svg`, koordinatlar `Models/DiningTables.cs`).
+- Dolu masa: aynı gün içinde doğrulanmış ve `Alındı / Hazırlanıyor / Gel-Al'a Hazır`
+  durumundaki siparişin masası; seçilemez.
+- Rezervasyon yalnızca çalışma saatlerinde ve kapanıştan 30 dakika öncesine kadar alınır.
+- Çalışma saatleri: Pazartesi–Cuma 11:00–21:00, Cumartesi–Pazar 11:00–20:00.
+- Kurallar `Models/ShopHours.cs` içinde; sunucu tarafında tekrar doğrulanır.
+
 ## Sipariş Akışı
 
 1. Müşteri menüden ürün seçer, içerikleri (patates, domates, turşu, ketçap, mayonez) ekler/çıkarır.

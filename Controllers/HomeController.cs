@@ -48,6 +48,13 @@ public class HomeController(DonerDbContext db, CartService cart) : Controller
         var model = new HomeViewModel
         {
             ActiveCategory = activeCategory,
+            DonerStatus = status.DonerStatus,
+            DonerStatusImage = status.DonerStatus switch
+            {
+                DonerStatus.AzKaldi => "azkaldi.svg",
+                DonerStatus.Tukendi => "tukendi.svg",
+                _ => "bol.svg"
+            },
             DonerStatusText = status.DonerStatus.GetDescription(),
             DonerStatusTone = status.DonerStatus.Tone(),
             CrowdStatusText = status.CrowdStatus.GetDescription(),

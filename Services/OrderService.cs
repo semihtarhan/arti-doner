@@ -1,4 +1,5 @@
 using ArtiDoner.Data;
+using ArtiDoner.Models;
 using ArtiDoner.Models.Cart;
 using ArtiDoner.Models.Entities;
 using ArtiDoner.Models.Enums;
@@ -77,6 +78,8 @@ public sealed class OrderService(
         string customerName,
         string customerEmail,
         string? customerNote,
+        int? tableNumber,
+        int? guestCount,
         CancellationToken cancellationToken = default)
     {
         if (lines.Count == 0)
@@ -96,6 +99,41 @@ public sealed class OrderService(
             throw new OrderValidationException("Sipariş toplamı hesaplanamadı. Lütfen sepeti kontrol edin.");
         }
 
+        var now = ShopHours.UtcNow;
+
+        if (tableNumber is not null || guestCount is not null)
+        {
+            if (tableNumber is null || guestCount is null)
+            {
+                throw new OrderValidationException("Masa rezervasyonu için masa ve kişi sayısı seçmelisiniz.");
+            }
+
+            if (!DiningTables.IsValid(tableNumber.Value))
+            {
+                throw new OrderValidationException("Seçilen masa bulunamadı. Lütfen krokiden bir masa seçin.");
+            }
+
+            if (guestCount < ShopHours.MinGuests || guestCount > ShopHours.MaxGuests)
+            {
+                throw new OrderValidationException(
+                    $"Kişi sayısı {ShopHours.MinGuests} ile {ShopHours.MaxGuests} arasında olmalıdır.");
+            }
+
+            if (!ShopHours.IsReservationAllowedAt(now))
+            {
+                throw new OrderValidationException(
+                    $"Şu anda masa rezervasyonu alınamıyor. Çalışma saatlerimiz: bugün {ShopHours.TodayHoursText(now)}.");
+            }
+
+            var occupied = await GetOccupiedTablesAsync(now, cancellationToken);
+
+            if (occupied.Contains(tableNumber.Value))
+            {
+                throw new OrderValidationException(
+                    $"{tableNumber}. masa şu anda dolu. Lütfen krokiden başka bir masa seçin.");
+            }
+        }
+
         var order = new PickupOrder
         {
             OrderCode = await GenerateOrderCodeAsync(cancellationToken),
@@ -103,10 +141,12 @@ public sealed class OrderService(
             CustomerEmail = customerEmail.Trim().ToLowerInvariant(),
             OrderType = OrderType.Pickup,
             CustomerNote = string.IsNullOrWhiteSpace(customerNote) ? null : customerNote.Trim(),
+            TableNumber = tableNumber,
+            GuestCount = guestCount,
             TotalPrice = cartView.Total,
             Status = OrderStatus.PendingVerification,
             IsEmailVerified = false,
-            CreatedAt = DateTime.UtcNow
+            CreatedAt = now
         };
 
         foreach (var line in cartView.Lines)
@@ -137,6 +177,36 @@ public sealed class OrderService(
             order.CustomerEmail);
 
         return new CreatedOrder(order, code);
+    }
+
+    /// <summary>Bugün aktif olarak bir masaya oturan (doğrulanmış) siparişlerin masa numaraları.</summary>
+    public async Task<IReadOnlyList<int>> GetOccupiedTablesAsync(
+        DateTime utcNow,
+        CancellationToken cancellationToken = default)
+    {
+        var localNow = ShopHours.ToLocal(utcNow);
+        var localStart = localNow.Date;
+        var localEnd = localStart.AddDays(1);
+
+        var startUtc = TimeZoneInfo.ConvertTimeToUtc(
+            DateTime.SpecifyKind(localStart, DateTimeKind.Unspecified),
+            ShopHours.TimeZone);
+        var endUtc = TimeZoneInfo.ConvertTimeToUtc(
+            DateTime.SpecifyKind(localEnd, DateTimeKind.Unspecified),
+            ShopHours.TimeZone);
+
+        return await db.PickupOrders
+            .AsNoTracking()
+            .Where(x => x.TableNumber != null
+                        && x.IsEmailVerified
+                        && x.CreatedAt >= startUtc
+                        && x.CreatedAt < endUtc
+                        && (x.Status == OrderStatus.Received
+                            || x.Status == OrderStatus.Preparing
+                            || x.Status == OrderStatus.ReadyForPickup))
+            .Select(x => x.TableNumber!.Value)
+            .Distinct()
+            .ToListAsync(cancellationToken);
     }
 
     public Task<PickupOrder?> GetByCodeAsync(string orderCode, CancellationToken cancellationToken = default)

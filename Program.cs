@@ -124,6 +124,17 @@ builder.Services.AddRateLimiter(options =>
 
 var app = builder.Build();
 
+if (app.Environment.IsDevelopment() &&
+    DateTime.TryParse(
+        app.Configuration["Shop:NowOverrideUtc"],
+        System.Globalization.CultureInfo.InvariantCulture,
+        System.Globalization.DateTimeStyles.AdjustToUniversal | System.Globalization.DateTimeStyles.AssumeUniversal,
+        out var nowOverride))
+{
+    ArtiDoner.Models.ShopHours.UtcOverride = nowOverride;
+    app.Logger.LogWarning("Geliştirme modu: dükkan saati {Now} olarak sabitlendi (Shop:NowOverrideUtc).", nowOverride);
+}
+
 await using (var scope = app.Services.CreateAsyncScope())
 {
     var db = scope.ServiceProvider.GetRequiredService<DonerDbContext>();

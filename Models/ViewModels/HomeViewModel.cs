@@ -28,6 +28,10 @@ public sealed class HomeViewModel
 {
     public const string AllCategories = "Tümü";
 
+    public Enums.DonerStatus DonerStatus { get; init; }
+
+    public string DonerStatusImage { get; init; } = "bol.svg";
+
     public string? DonerStatusText { get; init; }
 
     public string DonerStatusTone { get; init; } = "success";

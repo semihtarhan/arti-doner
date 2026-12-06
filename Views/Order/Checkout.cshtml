@@ -13,7 +13,7 @@
 
 <div class="checkout-layout">
     <section class="panel">
-        <form asp-action="Checkout" method="post" class="form-stack">
+        <form asp-action="Checkout" method="post" class="form-stack" id="checkout-form">
             <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
 
             <div class="field">
@@ -31,9 +31,98 @@
 
             <div class="field">
                 <label asp-for="CustomerNote">Sipariş Notu <span class="optional">(isteğe bağlı)</span></label>
-                <textarea asp-for="CustomerNote" class="input" rows="3" placeholder="Örn. acı sos ayrı olsun, çatal istemiyorum."></textarea>
+                <textarea asp-for="CustomerNote" class="input" rows="3" placeholder="Örn. ketçap ayrı olsun, çatal istemiyorum."></textarea>
                 <span asp-validation-for="CustomerNote" class="field-error"></span>
             </div>
+
+            <section class="reservation-block @(Model.ReservationAllowed ? "" : "is-disabled")">
+                <div class="reservation-head">
+                    <div>
+                        <h2>Masada servis ister misiniz?</h2>
+                        <p class="field-hint">
+                            İsteğe bağlıdır. Krokiden bir masa seçin, siparişiniz o masaya hazırlanır.
+                        </p>
+                    </div>
+                    <label class="switch switch-toggle">
+                        <input asp-for="WantsTable" type="checkbox" id="wants-table"
+                               disabled="@(!Model.ReservationAllowed)" />
+                        <span>Masa seç</span>
+                    </label>
+                </div>
+
+                <div class="hours-line">
+                    <span class="hours-dot @(Model.IsOpenNow ? "is-open" : "is-closed")"></span>
+                    <span>
+                        Bugün: <strong>@Model.TodayHours</strong>
+                        · @(Model.IsOpenNow ? "Şu anda açığız" : "Şu anda kapalıyız")
+                    </span>
+                </div>
+
+                @if (!Model.ReservationAllowed)
+                {
+                    <p class="warning-text">
+                        Şu anda masa rezervasyonu alınamıyor. Siparişinizi gel-al olarak tamamlayabilirsiniz.
+                    </p>
+                }
+
+                <div class="reservation-panel" id="reservation-panel" hidden="@(!Model.WantsTable)">
+                    <div class="table-map" id="table-map">
+                        <img src="~/images/kroki.svg" alt="Dükkan masa krokisi" class="table-map-image" />
+
+                        @foreach (var table in Model.Tables)
+                        {
+                            var occupied = Model.OccupiedTables.Contains(table.Number);
+                            var selected = Model.TableNumber == table.Number;
+                            <button type="button"
+                                    class="table-spot @(occupied ? "is-occupied" : "") @(selected ? "is-selected" : "")"
+                                    style="left:@table.XPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)%; top:@table.YPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)%;"
+                                    data-table="@table.Number"
+                                    data-occupied="@(occupied ? "true" : "false")"
+                                    title="@(occupied ? $"Masa {table.Number} dolu" : $"Masa {table.Number}")"
+                                    disabled="@(occupied ? "disabled" : null)">
+                                <span>@table.Number</span>
+                            </button>
+                        }
+
+                        <div class="table-map-legend">
+                            <span><i class="legend-dot free"></i> Boş</span>
+                            <span><i class="legend-dot busy"></i> Dolu</span>
+                            <span><i class="legend-dot chosen"></i> Seçili</span>
+                        </div>
+                    </div>
+
+                    <div class="reservation-fields">
+                        <input asp-for="TableNumber" type="hidden" id="table-number" />
+                        <div class="field">
+                            <label asp-for="GuestCount">Kişi Sayısı</label>
+                            <select asp-for="GuestCount" class="input" id="guest-count">
+                                <option value="">Seçiniz</option>
+                                @for (var guests = ShopHours.MinGuests; guests <= ShopHours.MaxGuests; guests++)
+                                {
+                                    <option value="@guests" selected="@(Model.GuestCount == guests)">@guests kişi</option>
+                                }
+                            </select>
+                            <span asp-validation-for="GuestCount" class="field-error"></span>
+                        </div>
+
+                        <div class="selected-table-box" id="selected-table-box">
+                            <small>Seçilen masa</small>
+                            <strong id="selected-table-label">—</strong>
+                        </div>
+                        <span asp-validation-for="TableNumber" class="field-error"></span>
+                    </div>
+                </div>
+
+                <details class="weekly-hours">
+                    <summary>Çalışma saatlerini gör</summary>
+                    <ul>
+                        @foreach (var day in Model.WeeklyHours)
+                        {
+                            <li><span>@day.Day</span><strong>@day.Hours</strong></li>
+                        }
+                    </ul>
+                </details>
+            </section>
 
             <button type="submit" class="btn-warm w-100">Siparişi Tamamla ve Kodu Gönder</button>
             <p class="subtle">Sipariş tutarı @Model.Cart.Total.ToString("0.##") ₺. Ödeme teslimde yapılır.</p>
@@ -77,4 +166,5 @@
 
 @section Scripts {
     <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/checkout.js" asp-append-version="true"></script>
 }
