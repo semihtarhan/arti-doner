@@ -5,7 +5,7 @@
     var toggle = document.getElementById("wants-table");
     var panel = document.getElementById("reservation-panel");
     var tableInput = document.getElementById("table-number");
-    var guestSelect = document.getElementById("guest-count");
+    var guestInput = document.getElementById("guest-count");
     var label = document.getElementById("selected-table-label");
 
     if (!toggle || !panel) {
@@ -19,6 +19,17 @@
         }
     }
 
+    function clampGuest(value) {
+        var min = guestInput ? parseInt(guestInput.min || "1", 10) : 1;
+        var max = guestInput ? parseInt(guestInput.max || "4", 10) : 4;
+
+        if (isNaN(value)) {
+            return min;
+        }
+
+        return Math.max(min, Math.min(max, value));
+    }
+
     toggle.addEventListener("change", function () {
         panel.hidden = !toggle.checked;
 
@@ -26,8 +37,8 @@
             if (tableInput) {
                 tableInput.value = "";
             }
-            if (guestSelect) {
-                guestSelect.value = "";
+            if (guestInput) {
+                guestInput.value = guestInput.min || "1";
             }
             document.querySelectorAll(".table-spot.is-selected").forEach(function (spot) {
                 spot.classList.remove("is-selected");
@@ -56,19 +67,42 @@
         });
     });
 
+    document.querySelectorAll("[data-guest-step]").forEach(function (button) {
+        button.addEventListener("click", function () {
+            if (!guestInput) {
+                return;
+            }
+
+            var current = parseInt(guestInput.value, 10);
+            var next = clampGuest(current + parseInt(button.dataset.guestStep, 10));
+
+            guestInput.value = String(next);
+            guestInput.dispatchEvent(new Event("change", { bubbles: true }));
+        });
+    });
+
+    if (guestInput) {
+        guestInput.addEventListener("change", function () {
+            guestInput.value = String(clampGuest(parseInt(guestInput.value, 10)));
+        });
+    }
+
     var form = document.getElementById("checkout-form");
     if (form) {
         form.addEventListener("submit", function (event) {
-            if (toggle.checked) {
-                if (!tableInput || !tableInput.value) {
-                    event.preventDefault();
-                    alert("Lütfen krokiden bir masa seçin.");
-                    return;
-                }
-                if (!guestSelect || !guestSelect.value) {
-                    event.preventDefault();
-                    alert("Lütfen kişi sayısını seçin.");
-                }
+            if (!toggle.checked) {
+                return;
+            }
+
+            if (!tableInput || !tableInput.value) {
+                event.preventDefault();
+                alert("Lütfen krokiden bir masa seçin.");
+                return;
+            }
+
+            if (!guestInput || !guestInput.value) {
+                event.preventDefault();
+                alert("Lütfen kişi sayısını seçin.");
             }
         });
     }

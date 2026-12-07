@@ -7,7 +7,7 @@ public static class ShopHours
 
     public const int MinGuests = 1;
 
-    public const int MaxGuests = 8;
+    public const int MaxGuests = 4;
 
     /// <summary>Rezervasyon, kapanıştan en az bu kadar önce yapılabilir.</summary>
     public static readonly TimeSpan LastReservationBeforeClose = TimeSpan.FromMinutes(30);

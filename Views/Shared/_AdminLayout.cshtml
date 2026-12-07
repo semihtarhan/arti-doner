@@ -58,7 +58,17 @@
                     <span class="eyebrow">Hoş geldin</span>
                     <strong>@name</strong>
                 </div>
-                <a class="btn-ghost btn-ghost-light" asp-controller="Home" asp-action="Index">Mağazayı gör</a>
+                <div class="admin-top-actions">
+                    <a class="admin-notify-link" asp-action="Orders" asp-route-status="Received">
+                        <span>Yeni sipariş</span>
+                        <span class="admin-notify-pill" id="notify-pill" hidden>0</span>
+                    </a>
+                    <button type="button" class="btn-mini notify-toggle" id="notify-toggle"
+                            aria-pressed="true" title="Yeni sipariş bildirim sesini aç/kapat">
+                        🔔 Bildirim sesi açık
+                    </button>
+                    <a class="btn-ghost btn-ghost-light" asp-controller="Home" asp-action="Index">Mağazayı gör</a>
+                </div>
             </header>
 
             @if (!string.IsNullOrEmpty(message))
@@ -72,8 +82,11 @@
         </div>
     </div>
 
+    <audio id="notify-sound" preload="auto" src="~/sounds/notification.wav"></audio>
+
     <script src="~/lib/jquery/dist/jquery.min.js"></script>
     <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/admin.js" asp-append-version="true"></script>
     @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

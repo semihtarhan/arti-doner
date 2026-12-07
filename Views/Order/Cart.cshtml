@@ -60,7 +60,7 @@ else
                                         <button type="button" class="qty-step" data-step="-1" aria-label="Azalt">−</button>
                                         <input type="number"
                                                value="@line.Quantity"
-                                               min="0"
+                                               min="1"
                                                max="10"
                                                inputmode="numeric"
                                                data-cart-qty
@@ -105,6 +105,11 @@ else
             {
                 <a class="btn-warm w-100" asp-action="Checkout">Devam Et</a>
             }
+
+            <form asp-action="ClearCart" method="post" class="mt-2"
+                  onsubmit="return confirm('Sepetteki tüm ürünler kaldırılsın mı?');">
+                <button type="submit" class="btn-ghost btn-clear w-100">Sepeti Temizle</button>
+            </form>
 
             <a class="btn-ghost w-100 mt-2" asp-controller="Home" asp-action="Index" asp-fragment="menu">Menüye dön</a>
         </aside>

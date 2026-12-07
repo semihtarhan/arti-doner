@@ -81,17 +81,18 @@ public sealed class CartService(IHttpContextAccessor httpContextAccessor)
             return false;
         }
 
-        if (quantity <= 0)
-        {
-            lines.Remove(line);
-        }
-        else
-        {
-            line.Quantity = Math.Clamp(quantity, 1, MaxQuantityPerLine);
-        }
+        // Adet en az 1 kalır; ürünü kaldırmak için "Çıkar" kullanılır.
+        line.Quantity = Math.Clamp(quantity, 1, MaxQuantityPerLine);
 
         Save(lines);
         return true;
+    }
+
+    public bool ClearAll()
+    {
+        var hadItems = GetLines().Count > 0;
+        Clear();
+        return hadItems;
     }
 
     public bool Remove(Guid lineId)

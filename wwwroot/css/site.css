@@ -1439,8 +1439,42 @@ textarea.input {
     padding-top: 0.8rem;
   }
 
+  .site-header .navbar-nav {
+    width: 100%;
+    gap: 0.35rem;
+  }
+
+  .site-header .nav-item {
+    width: 100%;
+  }
+
   .site-header .nav-link {
-    padding: 0.6rem 0.2rem;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    width: 100%;
+    padding: 0.65rem 0.9rem;
+    border-radius: 12px;
+    border: 1px solid transparent;
+    background: transparent;
+    font-size: 0.98rem;
+  }
+
+  .site-header .nav-link:hover {
+    background: #f8e9d8;
+  }
+
+  .site-header .cart-link,
+  .site-header .admin-entry {
+    width: 100%;
+    justify-content: flex-start;
+    border: 1px solid var(--line);
+    background: #fff;
+  }
+
+  .site-header .cart-link {
+    justify-content: space-between;
   }
 
   .hero {
@@ -1525,44 +1559,84 @@ body > .container {
   color: #bfa18a !important;
 }
 
-/* ---------- Döner durumu görseli ---------- */
-.doner-status-card {
+/* ---------- Hero durum kartları (döner + yoğunluk) ---------- */
+.status-row {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  max-width: 470px;
+}
+
+.hero-status-card {
   display: flex;
   align-items: center;
-  gap: 0.8rem;
-  padding: 0.55rem 0.9rem 0.55rem 0.55rem;
+  gap: 0.75rem;
+  padding: 0.55rem 0.85rem 0.55rem 0.55rem;
   border-radius: 18px;
   background: rgba(255, 255, 255, 0.14);
   border: 1px solid rgba(255, 255, 255, 0.28);
   backdrop-filter: blur(6px);
-  min-width: 220px;
+  min-height: 96px;
+  min-width: 0;
 }
 
-.doner-status-image {
-  width: 58px;
-  height: 84px;
+.hero-status-media {
+  width: 56px;
+  height: 80px;
   object-fit: cover;
   border-radius: 12px;
   box-shadow: 0 8px 18px rgba(20, 4, 1, 0.35);
   flex-shrink: 0;
 }
 
-.doner-status-copy small {
+.hero-status-emoji {
+  display: grid;
+  place-items: center;
+  background: rgba(255, 255, 255, 0.16);
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  box-shadow: none;
+  font-size: 1.9rem;
+}
+
+.hero-status-copy {
+  min-width: 0;
+}
+
+.hero-status-copy small {
   display: block;
-  font-size: 0.68rem;
+  font-size: 0.66rem;
   text-transform: uppercase;
   letter-spacing: 0.08em;
   opacity: 0.8;
 }
 
-.doner-status-copy strong {
+.hero-status-copy strong {
   display: block;
   font-size: 1.05rem;
+  line-height: 1.25;
 }
 
-.doner-status-copy span {
-  font-size: 0.72rem;
+.hero-status-copy span {
+  display: block;
+  font-size: 0.7rem;
   opacity: 0.75;
+  line-height: 1.35;
+}
+
+@media (max-width: 575.98px) {
+  .status-row {
+    grid-template-columns: 1fr;
+    max-width: none;
+  }
+
+  .hero-status-card {
+    min-height: 84px;
+  }
+
+  .hero-status-media {
+    width: 52px;
+    height: 68px;
+  }
 }
 
 /* ---------- Toast ---------- */
@@ -1742,10 +1816,15 @@ body > .container {
 .table-map {
   position: relative;
   border-radius: 14px;
-  overflow: hidden;
+  overflow-x: hidden;
+  overflow-y: auto;
+  max-height: 420px;
   border: 1px solid var(--line);
   background: #fff;
   line-height: 0;
+  max-width: 300px;
+  justify-self: center;
+  scrollbar-width: thin;
 }
 
 .table-map-image {
@@ -1758,15 +1837,15 @@ body > .container {
 
 .table-spot {
   position: absolute;
-  width: 34px;
-  height: 34px;
+  width: 28px;
+  height: 28px;
   transform: translate(-50%, -50%);
-  border-radius: 10px;
+  border-radius: 8px;
   border: 2px solid var(--brand);
-  background: rgba(255, 255, 255, 0.92);
+  background: rgba(255, 255, 255, 0.94);
   color: var(--brand);
   font-weight: 900;
-  font-size: 0.78rem;
+  font-size: 0.72rem;
   display: grid;
   place-items: center;
   cursor: pointer;
@@ -1796,9 +1875,11 @@ body > .container {
 }
 
 .table-map-legend {
-  position: absolute;
+  position: sticky;
   left: 0.5rem;
   bottom: 0.5rem;
+  width: fit-content;
+  margin: -2.2rem 0 0.5rem 0.5rem;
   display: flex;
   gap: 0.6rem;
   flex-wrap: wrap;
@@ -1899,4 +1980,62 @@ body > .container {
   .doner-status-card {
     min-width: 0;
   }
+}
+
+/* ---------- Sipariş kapalı bildirimi ---------- */
+.orders-closed-notice {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.9rem;
+  margin-top: 1.2rem;
+  padding: 1rem 1.2rem;
+  border-radius: 18px;
+  background: #fdeceb;
+  border: 1px solid #f3c6c3;
+}
+
+.orders-closed-icon {
+  font-size: 1.4rem;
+  line-height: 1.3;
+}
+
+.orders-closed-notice strong {
+  display: block;
+  color: #8f1d16;
+  font-size: 0.96rem;
+}
+
+.orders-closed-notice span {
+  color: #a2382f;
+  font-size: 0.85rem;
+}
+
+.cart-summary .btn-ghost {
+  background: #fff;
+  border-color: var(--line);
+  color: var(--brand);
+}
+
+.cart-summary .btn-ghost:hover {
+  background: #fdf1e2;
+  color: var(--brand-dark);
+}
+
+.btn-clear {
+  background: #fff;
+  border-color: #f2c9c5;
+  color: var(--danger);
+}
+
+.btn-clear:hover {
+  background: #fdeceb;
+  color: var(--danger);
+}
+
+.guest-stepper {
+  max-width: 140px;
+}
+
+.guest-stepper input {
+  width: 3.4rem;
 }

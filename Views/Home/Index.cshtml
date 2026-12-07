@@ -35,21 +35,22 @@
         </p>
 
         <div class="status-row">
-            <div class="doner-status-card tone-@Model.DonerStatusTone">
+            <div class="hero-status-card tone-@Model.DonerStatusTone">
                 <img src="~/images/@Model.DonerStatusImage"
                      alt="Döner durumu: @Model.DonerStatusText"
-                     class="doner-status-image" />
-                <div class="doner-status-copy">
+                     class="hero-status-media" />
+                <div class="hero-status-copy">
                     <small>Döner Durumu</small>
                     <strong>@Model.DonerStatusText</strong>
                     <span>Tezgâhtaki son durum</span>
                 </div>
             </div>
-            <div class="status-pill tone-@Model.CrowdStatusTone">
-                <span class="status-dot"></span>
-                <div>
+            <div class="hero-status-card tone-@Model.CrowdStatusTone">
+                <span class="hero-status-media hero-status-emoji" aria-hidden="true">👥</span>
+                <div class="hero-status-copy">
                     <small>Yoğunluk</small>
                     <strong>@Model.CrowdStatusText</strong>
+                    <span>Şu anki kalabalık</span>
                 </div>
             </div>
         </div>
@@ -78,6 +79,17 @@
         </div>
     </div>
 </section>
+
+@if (Model.OrdersClosed)
+{
+    <section class="orders-closed-notice" role="status">
+        <span class="orders-closed-icon">🛑</span>
+        <div>
+            <strong>Döner tükendi, siparişler geçici olarak kapalı.</strong>
+            <span>Yeni siparişler döner yenilendiğinde tekrar açılacak. Anlayışınız için teşekkürler.</span>
+        </div>
+    </section>
+}
 
 <section class="trust-strip">
     <div class="trust-item">
@@ -116,6 +128,8 @@
         @foreach (var category in Model.Categories)
         {
             <a class="category-tile @TileClass(category.Category)"
+               data-category-slug="@Slug(category.Category)"
+               data-category-name="@category.Category"
                asp-action="Index" asp-fragment="menu" asp-route-kategori="@category.Category">
                 <img src="~/images/cat-@(Slug(category.Category)).svg" alt="@category.Category" loading="lazy" />
                 <div class="tile-body">
@@ -167,7 +181,7 @@
                     aria-controls="panel-@Slug(category.Category)"
                     aria-selected="@(isActive ? "true" : "false")"
                     data-category="@Slug(category.Category)">
-                <img src="~/images/cat-@(Slug(category.Category)).svg" alt="" loading="lazy" />
+                <img src="~/images/small/cat-@(Slug(category.Category)).svg" alt="" loading="lazy" />
                 <span>@category.Category</span>
             </button>
         }
@@ -186,7 +200,7 @@
             @if (showAll)
             {
                 <h3 class="menu-panel-title">
-                    <img src="~/images/cat-@(slug).svg" alt="" loading="lazy" />
+                    <img src="~/images/small/cat-@(slug).svg" alt="" loading="lazy" />
                     @category.Category
                 </h3>
             }
@@ -230,7 +244,14 @@
                                     <span>Adet</span>
                                     <input type="number" name="quantity" value="1" min="1" max="10" />
                                 </label>
-                                <button type="submit" class="btn-add">Sepete Ekle</button>
+                                @if (Model.OrdersClosed)
+                                {
+                                    <button type="button" class="btn-add btn-disabled" disabled>Şu anda kapalı</button>
+                                }
+                                else
+                                {
+                                    <button type="submit" class="btn-add">Sepete Ekle</button>
+                                }
                             </div>
                         </form>
                     </article>

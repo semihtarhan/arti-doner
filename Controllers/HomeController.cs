@@ -48,6 +48,7 @@ public class HomeController(DonerDbContext db, CartService cart) : Controller
         var model = new HomeViewModel
         {
             ActiveCategory = activeCategory,
+            OrdersClosed = status.DonerStatus == DonerStatus.Tukendi,
             DonerStatus = status.DonerStatus,
             DonerStatusImage = status.DonerStatus switch
             {

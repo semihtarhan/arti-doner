@@ -32,6 +32,9 @@ public sealed class HomeViewModel
 
     public string DonerStatusImage { get; init; } = "bol.svg";
 
+    /// <summary>Döner tükendiğinde sipariş alımı kapatılır.</summary>
+    public bool OrdersClosed { get; init; }
+
     public string? DonerStatusText { get; init; }
 
     public string DonerStatusTone { get; init; } = "success";

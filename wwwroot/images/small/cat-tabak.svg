@@ -1,0 +1,70 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Döner tabak: porsiyon döner, patates ve domates">
+  <defs>
+    <linearGradient id="bgTabak" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff9ef" />
+      <stop offset="1" stop-color="#ffe6c4" />
+    </linearGradient>
+    <linearGradient id="meatTabak" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#eaa257" />
+      <stop offset="1" stop-color="#b55f1f" />
+    </linearGradient>
+    <linearGradient id="plateTabak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#ffffff" />
+      <stop offset="1" stop-color="#f0e6da" />
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#bgTabak)" />
+  <circle cx="660" cy="120" r="160" fill="#ffd9a0" opacity="0.5" />
+  <ellipse cx="400" cy="470" rx="330" ry="80" fill="#8b5a2b" opacity="0.1" />
+
+  <!-- plate -->
+  <ellipse cx="400" cy="430" rx="320" ry="120" fill="url(#plateTabak)" />
+  <ellipse cx="400" cy="424" rx="268" ry="96" fill="#fffdf8" stroke="#eadfce" stroke-width="4" />
+
+  <!-- fries pile -->
+  <g transform="translate(560 400) rotate(10)">
+    <g fill="#f4b74d" stroke="#d99a35" stroke-width="3">
+      <rect x="-50" y="-70" width="20" height="100" rx="9" transform="rotate(-24)" />
+      <rect x="-22" y="-92" width="20" height="120" rx="9" transform="rotate(-12)" />
+      <rect x="8" y="-96" width="20" height="124" rx="9" />
+      <rect x="38" y="-76" width="20" height="106" rx="9" transform="rotate(14)" />
+      <rect x="64" y="-52" width="20" height="84" rx="9" transform="rotate(26)" />
+    </g>
+  </g>
+
+  <!-- meat slices -->
+  <g>
+    <g fill="url(#meatTabak)" stroke="#9a4d13" stroke-width="2" opacity="0.95">
+      <path d="M150 390 Q210 330 300 356 Q260 400 190 416 Z" />
+      <path d="M180 360 Q250 306 340 330 Q296 372 224 388 Z" />
+      <path d="M214 332 Q290 292 372 316 Q324 354 254 366 Z" />
+      <path d="M250 310 Q330 280 408 302 Q356 334 292 344 Z" />
+    </g>
+    <g stroke="#8f4614" stroke-width="3" opacity="0.35" stroke-linecap="round">
+      <path d="M190 386 Q230 358 282 366" />
+      <path d="M226 340 Q272 316 322 326" />
+      <path d="M272 316 Q318 302 366 310" />
+    </g>
+  </g>
+
+  <!-- tomato slices -->
+  <g>
+    <circle cx="248" cy="424" r="40" fill="#e2452f" />
+    <circle cx="248" cy="424" r="26" fill="#f0664b" />
+    <circle cx="330" cy="440" r="34" fill="#e2452f" />
+    <circle cx="330" cy="440" r="21" fill="#f0664b" />
+  </g>
+
+  <!-- parsley -->
+  <g fill="#4f8f32">
+    <ellipse cx="452" cy="440" rx="26" ry="12" transform="rotate(-18 452 440)" />
+    <ellipse cx="482" cy="452" rx="22" ry="10" transform="rotate(12 482 452)" />
+    <ellipse cx="170" cy="432" rx="22" ry="10" transform="rotate(20 170 432)" />
+  </g>
+
+  <g fill="none" stroke="#e9a86a" stroke-width="6" stroke-linecap="round" opacity="0.5">
+    <path d="M300 250 Q282 220 302 194 Q322 168 304 140" />
+    <path d="M370 232 Q352 204 372 178 Q392 152 374 126" />
+  </g>
+</svg>

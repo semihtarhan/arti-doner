@@ -41,6 +41,13 @@ public class OrderController(
 
         var isAjax = IsAjaxRequest();
 
+        if (await IsOrderingClosedAsync(cancellationToken))
+        {
+            return isAjax
+                ? Json(new { ok = false, message = "Döner tükendiği için şu anda sipariş alınamıyor." })
+                : RedirectToHomeWithMessage("Döner tükendiği için şu anda sipariş alınamıyor.", "warning", "menu");
+        }
+
         if (item is null || !item.IsAvailable)
         {
             return isAjax
@@ -113,9 +120,32 @@ public class OrderController(
         return RedirectToAction(nameof(Cart));
     }
 
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public IActionResult ClearCart()
+    {
+        cart.ClearAll();
+
+        if (IsAjaxRequest())
+        {
+            return Json(new { ok = true, count = 0 });
+        }
+
+        TempData["Message"] = "Sepet temizlendi.";
+        TempData["MessageTone"] = "info";
+        return RedirectToAction(nameof(Cart));
+    }
+
     [HttpGet]
     public async Task<IActionResult> Checkout(CancellationToken cancellationToken)
     {
+        if (await IsOrderingClosedAsync(cancellationToken))
+        {
+            TempData["Message"] = "Döner tükendiği için şu anda sipariş alınamıyor.";
+            TempData["MessageTone"] = "warning";
+            return RedirectToAction(nameof(HomeController.Index), "Home", null, "menu");
+        }
+
         var lines = cart.GetLines();
 
         if (lines.Count == 0)
@@ -132,6 +162,13 @@ public class OrderController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Checkout(CheckoutViewModel model, CancellationToken cancellationToken)
     {
+        if (await IsOrderingClosedAsync(cancellationToken))
+        {
+            TempData["Message"] = "Döner tükendiği için şu anda sipariş alınamıyor.";
+            TempData["MessageTone"] = "warning";
+            return RedirectToAction(nameof(HomeController.Index), "Home", null, "menu");
+        }
+
         var lines = cart.GetLines();
         await PopulateCheckoutMetaAsync(model, cancellationToken);
 
@@ -471,6 +508,17 @@ public class OrderController(
             """;
 
         return (subject, html, text);
+    }
+
+    private async Task<bool> IsOrderingClosedAsync(CancellationToken cancellationToken)
+    {
+        var donerStatus = await db.ShopStatuses
+            .AsNoTracking()
+            .OrderBy(x => x.Id)
+            .Select(x => (DonerStatus?)x.DonerStatus)
+            .FirstOrDefaultAsync(cancellationToken);
+
+        return donerStatus == DonerStatus.Tukendi;
     }
 
     private bool IsAjaxRequest() =>

@@ -146,7 +146,8 @@
             var lineId = input.dataset.lineId;
             var value = parseInt(input.value, 10);
 
-            if (isNaN(value) || value < 0) {
+            // Adet en az 1; ürün kaldırmak için "Çıkar" kullanılır.
+            if (isNaN(value) || value < 1) {
                 value = 1;
                 input.value = "1";
             }
@@ -274,6 +275,28 @@
     if (initial) {
         activate(initial.dataset.category, false);
     }
+
+    // Büyük kategori kartları: sayfa yenilenmeden ilgili sekmeyi aç ve menüye kaydır.
+    document.querySelectorAll(".category-tile[data-category-slug]").forEach(function (tile) {
+        tile.addEventListener("click", function (event) {
+            var slug = tile.dataset.categorySlug;
+            var tab = tabs.find(function (item) { return item.dataset.category === slug; });
+            var menu = document.getElementById("menu");
+
+            if (!tab || !menu) {
+                return;
+            }
+
+            event.preventDefault();
+
+            activate(slug, true);
+
+            menu.scrollIntoView({
+                behavior: "smooth",
+                block: "start"
+            });
+        });
+    });
 })();
 
 // Sipariş takip formunda büyük harfe çevirme
@@ -310,7 +333,7 @@
             var next = value + parseInt(button.dataset.step, 10);
             var max = parseInt(input.max || "10", 10);
 
-            next = Math.max(0, Math.min(max, next));
+            next = Math.max(1, Math.min(max, next));
             input.value = String(next);
             input.dispatchEvent(new Event("change", { bubbles: true }));
         });

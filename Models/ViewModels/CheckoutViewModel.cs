@@ -27,9 +27,9 @@ public sealed class CheckoutViewModel
     public int? TableNumber { get; set; }
 
     [Range(ShopHours.MinGuests, ShopHours.MaxGuests,
-        ErrorMessage = "Kişi sayısı 1 ile 8 arasında olmalıdır.")]
+        ErrorMessage = "Kişi sayısı 1 ile 4 arasında olmalıdır.")]
     [Display(Name = "Kişi Sayısı")]
-    public int? GuestCount { get; set; }
+    public int? GuestCount { get; set; } = ShopHours.MinGuests;
 
     public CartView Cart { get; set; } = new();
 

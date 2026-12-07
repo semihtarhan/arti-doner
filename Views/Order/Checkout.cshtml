@@ -18,7 +18,7 @@
 
             <div class="field">
                 <label asp-for="CustomerName">Ad Soyad</label>
-                <input asp-for="CustomerName" class="input" autocomplete="name" placeholder="Örn. Ayşe Yılmaz" />
+                <input asp-for="CustomerName" class="input" autocomplete="name" placeholder="Örn. Melih Keskin" />
                 <span asp-validation-for="CustomerName" class="field-error"></span>
             </div>
 
@@ -95,13 +95,18 @@
                         <input asp-for="TableNumber" type="hidden" id="table-number" />
                         <div class="field">
                             <label asp-for="GuestCount">Kişi Sayısı</label>
-                            <select asp-for="GuestCount" class="input" id="guest-count">
-                                <option value="">Seçiniz</option>
-                                @for (var guests = ShopHours.MinGuests; guests <= ShopHours.MaxGuests; guests++)
-                                {
-                                    <option value="@guests" selected="@(Model.GuestCount == guests)">@guests kişi</option>
-                                }
-                            </select>
+                            <span class="qty-stepper guest-stepper">
+                                <button type="button" class="qty-step" data-guest-step="-1" aria-label="Kişi sayısını azalt">−</button>
+                                <input asp-for="GuestCount"
+                                       type="number"
+                                       id="guest-count"
+                                       min="@ShopHours.MinGuests"
+                                       max="@ShopHours.MaxGuests"
+                                       inputmode="numeric"
+                                       aria-label="Kişi sayısı" />
+                                <button type="button" class="qty-step" data-guest-step="1" aria-label="Kişi sayısını arttır">+</button>
+                            </span>
+                            <span class="field-hint">En fazla @ShopHours.MaxGuests kişilik masa.</span>
                             <span asp-validation-for="GuestCount" class="field-error"></span>
                         </div>
 

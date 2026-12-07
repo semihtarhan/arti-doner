@@ -122,6 +122,27 @@ public class AdminController(
         });
     }
 
+    // ---------- Bildirimler ----------
+
+    /// <summary>Panelde yeni sipariş bildirimi için hafif sorgu.</summary>
+    [HttpGet]
+    public async Task<IActionResult> Notifications(CancellationToken cancellationToken)
+    {
+        var pending = await db.PickupOrders
+            .AsNoTracking()
+            .Where(x => x.IsEmailVerified && x.Status == OrderStatus.Received)
+            .OrderByDescending(x => x.Id)
+            .Select(x => new { x.Id, x.OrderCode })
+            .ToListAsync(cancellationToken);
+
+        return Json(new
+        {
+            count = pending.Count,
+            latestOrderId = pending.Count == 0 ? 0 : pending[0].Id,
+            latestCode = pending.Count == 0 ? null : pending[0].OrderCode
+        });
+    }
+
     // ---------- Siparişler ----------
 
     [HttpGet]
@@ -376,6 +397,25 @@ public class AdminController(
 
         TempData["AdminMessage"] = $"{item.Name} güncellendi.";
         TempData["AdminTone"] = "success";
+        return RedirectToAction(nameof(MenuItems));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> ToggleMenuItemAvailability(int id, CancellationToken cancellationToken)
+    {
+        var item = await db.MenuItems.FirstOrDefaultAsync(x => x.Id == id, cancellationToken);
+
+        if (item is null)
+        {
+            return NotFound();
+        }
+
+        item.IsAvailable = !item.IsAvailable;
+        await db.SaveChangesAsync(cancellationToken);
+
+        TempData["AdminMessage"] = $"{item.Name} {(item.IsAvailable ? "satışa açıldı" : "satışa kapatıldı")}.";
+        TempData["AdminTone"] = item.IsAvailable ? "success" : "warning";
         return RedirectToAction(nameof(MenuItems));
     }
 

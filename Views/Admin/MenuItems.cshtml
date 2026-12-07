@@ -1,15 +1,32 @@
 @model AdminMenuItemsViewModel
 @{
     ViewData["Title"] = "Menü Ürünleri";
+    var grouped = Model.Items
+        .GroupBy(x => x.Category)
+        .OrderBy(g => g.Key)
+        .ToList();
+    var activeCount = Model.Items.Count(x => x.IsAvailable);
 }
 
 <div class="admin-page-head">
     <div>
         <span class="eyebrow">Menü</span>
         <h1>Menü Ürünleri</h1>
-        <p>Ürünleri ekleyin, fiyatlarını güncelleyin veya satıştan kaldırın.</p>
+        <p>Ürünleri ekleyin, fiyatlarını güncelleyin veya tek tıkla satışa kapatın.</p>
     </div>
     <a class="btn-warm" asp-action="CreateMenuItem">+ Yeni Ürün</a>
+</div>
+
+<div class="category-summary">
+    <span class="summary-pill"><strong>@Model.Items.Count</strong> ürün</span>
+    <span class="summary-pill"><strong>@activeCount</strong> satışta</span>
+    <span class="summary-pill"><strong>@(Model.Items.Count - activeCount)</strong> kapalı</span>
+    @for (var i = 0; i < grouped.Count; i++)
+    {
+        <a class="summary-pill summary-pill-link" href="#kategori-@i">
+            @grouped[i].Key · @grouped[i].Count()
+        </a>
+    }
 </div>
 
 @if (Model.Items.Count == 0)
@@ -18,47 +35,62 @@
 }
 else
 {
-    <div class="admin-table-wrap">
-        <table class="admin-table">
-            <thead>
-                <tr>
-                    <th>Ürün</th>
-                    <th>Kategori</th>
-                    <th class="num">Fiyat</th>
-                    <th>İçerik</th>
-                    <th>Durum</th>
-                    <th class="actions-col">İşlem</th>
-                </tr>
-            </thead>
-            <tbody>
-                @foreach (var item in Model.Items)
-                {
-                    <tr>
-                        <td><strong>@item.Name</strong></td>
-                        <td>@item.Category</td>
-                        <td class="num">@item.BasePrice.ToString("0.##") ₺</td>
-                        <td>@item.IngredientCount seçenek</td>
-                        <td>
-                            @if (item.IsAvailable)
-                            {
-                                <span class="badge-tone tone-success">Satışta</span>
-                            }
-                            else
-                            {
-                                <span class="badge-tone tone-muted">Pasif</span>
-                            }
-                        </td>
-                        <td class="actions-col">
-                            <a class="btn-mini" asp-action="EditMenuItem" asp-route-id="@item.Id">Düzenle</a>
-                            <form asp-action="DeleteMenuItem" method="post"
-                                  onsubmit="return confirm('@item.Name ürününü silmek istediğinize emin misiniz?');">
-                                <input type="hidden" name="id" value="@item.Id" />
-                                <button type="submit" class="btn-mini btn-mini-danger">Sil</button>
-                            </form>
-                        </td>
-                    </tr>
-                }
-            </tbody>
-        </table>
-    </div>
+    @for (var index = 0; index < grouped.Count; index++)
+    {
+        var group = grouped[index];
+        <section class="menu-category-block" id="kategori-@index">
+            <h2 class="menu-category-heading">
+                @group.Key
+                <span>@group.Count() ürün · @group.Count(x => x.IsAvailable) satışta</span>
+            </h2>
+
+            <div class="admin-table-wrap">
+                <table class="admin-table">
+                    <thead>
+                        <tr>
+                            <th>Ürün</th>
+                            <th class="num">Fiyat</th>
+                            <th>İçerik</th>
+                            <th>Durum</th>
+                            <th class="actions-col">İşlem</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        @foreach (var item in group.OrderBy(x => x.Name))
+                        {
+                            <tr class="@(item.IsAvailable ? "" : "row-muted")">
+                                <td><strong>@item.Name</strong></td>
+                                <td class="num">@item.BasePrice.ToString("0.##") ₺</td>
+                                <td>@item.IngredientCount seçenek</td>
+                                <td>
+                                    @if (item.IsAvailable)
+                                    {
+                                        <span class="badge-tone tone-success">Satışta</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge-tone tone-muted">Kapalı</span>
+                                    }
+                                </td>
+                                <td class="actions-col">
+                                    <form asp-action="ToggleMenuItemAvailability" method="post">
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <button type="submit" class="btn-mini @(item.IsAvailable ? "" : "btn-mini-primary")">
+                                            @(item.IsAvailable ? "Satışa kapat" : "Satışa aç")
+                                        </button>
+                                    </form>
+                                    <a class="btn-mini" asp-action="EditMenuItem" asp-route-id="@item.Id">Düzenle</a>
+                                    <form asp-action="DeleteMenuItem" method="post"
+                                          onsubmit="return confirm('@item.Name ürününü silmek istediğinize emin misiniz?');">
+                                        <input type="hidden" name="id" value="@item.Id" />
+                                        <button type="submit" class="btn-mini btn-mini-danger">Sil</button>
+                                    </form>
+                                </td>
+                            </tr>
+                        }
+                    </tbody>
+                </table>
+            </div>
+        </section>
+    }
 }
