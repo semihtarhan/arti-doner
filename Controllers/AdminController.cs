@@ -1,5 +1,6 @@
 using System.Security.Claims;
 using ArtiDoner.Data;
+using ArtiDoner.Models;
 using ArtiDoner.Models.Entities;
 using ArtiDoner.Models.Enums;
 using ArtiDoner.Models.ViewModels.Admin;
@@ -259,13 +260,12 @@ public class AdminController(
         var items = await db.MenuItems
             .AsNoTracking()
             .Include(x => x.Ingredients)
-            .OrderBy(x => x.Category)
-            .ThenBy(x => x.Name)
             .ToListAsync(cancellationToken);
 
-        return View(new AdminMenuItemsViewModel
-        {
-            Items = items.Select(x => new AdminMenuItemRow
+        var ordered = items
+            .OrderBy(x => MenuCategories.IndexOf(x.Category))
+            .ThenBy(x => x.Name)
+            .Select(x => new AdminMenuItemRow
             {
                 Id = x.Id,
                 Name = x.Name,
@@ -273,8 +273,10 @@ public class AdminController(
                 BasePrice = x.BasePrice,
                 IsAvailable = x.IsAvailable,
                 IngredientCount = x.Ingredients.Count
-            }).ToList()
-        });
+            })
+            .ToList();
+
+        return View(new AdminMenuItemsViewModel { Items = ordered });
     }
 
     [HttpGet]

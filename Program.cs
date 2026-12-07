@@ -36,6 +36,7 @@ if (string.IsNullOrWhiteSpace(pepper))
 builder.Services.Configure<VerificationOptions>(builder.Configuration.GetSection(VerificationOptions.SectionName));
 builder.Services.Configure<SmtpOptions>(builder.Configuration.GetSection(SmtpOptions.SectionName));
 builder.Services.Configure<AdminOptions>(builder.Configuration.GetSection(AdminOptions.SectionName));
+builder.Services.Configure<ShopOptions>(builder.Configuration.GetSection(ShopOptions.SectionName));
 
 builder.Services.AddSingleton<AdminAuthService>();
 
@@ -73,6 +74,7 @@ builder.Services.AddSession(options =>
 
 builder.Services.AddScoped<CartService>();
 builder.Services.AddScoped<OrderService>();
+builder.Services.AddScoped<ShopStateService>();
 builder.Services.AddScoped<VerificationCodeService>();
 builder.Services.AddSingleton<DevCodeSink>();
 builder.Services.AddHostedService<PendingOrderCleanupService>();

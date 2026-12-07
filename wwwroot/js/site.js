@@ -140,8 +140,11 @@
         });
     });
 
-    // Sepette adet değişince anında hesapla.
+    // Sepette adet değişince hesapla. Hızlı tıklamalarda istek yağmurunu önlemek
+    // için 500 ms beklenir, son değer gönderilir.
     document.querySelectorAll("[data-cart-qty]").forEach(function (input) {
+        var timer = null;
+
         input.addEventListener("change", function () {
             var lineId = input.dataset.lineId;
             var value = parseInt(input.value, 10);
@@ -154,6 +157,17 @@
 
             var line = input.closest("[data-cart-line]");
 
+            if (timer) {
+                window.clearTimeout(timer);
+            }
+
+            timer = window.setTimeout(function () {
+                sendQuantity(lineId, value, line);
+            }, 500);
+        });
+    });
+
+    function sendQuantity(lineId, value, line) {
             fetch("/Order/UpdateQuantity", {
                 method: "POST",
                 headers: {
@@ -202,8 +216,7 @@
                 .catch(function () {
                     showToast("Adet güncellenemedi.", { tone: "danger" });
                 });
-        });
-    });
+    }
 
     function formatPrice(value) {
         return new Intl.NumberFormat("tr-TR", {

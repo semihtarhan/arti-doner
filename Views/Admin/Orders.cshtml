@@ -95,12 +95,18 @@ else
                     <div class="order-actions">
                         @foreach (var (status, label) in next)
                         {
-                            <form asp-action="UpdateOrderStatus" method="post">
+                            var isCancel = status == OrderStatus.Cancelled;
+                            <form asp-action="UpdateOrderStatus" method="post"
+                                  data-confirm="@(isCancel
+                                      ? order.OrderCode + " numaralı siparişi iptal etmek istediğinize emin misiniz? Bu işlem geri alınamaz."
+                                      : null)"
+                                  data-confirm-title="@(isCancel ? "Sipariş iptal edilecek" : null)"
+                                  data-confirm-ok="@(isCancel ? "Siparişi iptal et" : null)">
                                 <input type="hidden" name="id" value="@order.Id" />
                                 <input type="hidden" name="newStatus" value="@status" />
                                 <input type="hidden" name="status" value="@Model.StatusFilter" />
                                 <button type="submit"
-                                        class="btn-mini @(status == OrderStatus.Cancelled ? "btn-mini-danger" : "btn-mini-primary")">
+                                        class="btn-mini @(isCancel ? "btn-mini-danger" : "btn-mini-primary")">
                                     @label
                                 </button>
                             </form>

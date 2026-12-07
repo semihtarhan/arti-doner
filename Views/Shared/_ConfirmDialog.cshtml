@@ -1,0 +1,15 @@
+@* Uygulama genelinde kullanılan onay penceresi (silme, iptal, temizleme vb.) *@
+<div class="confirm-overlay" id="confirm-overlay" hidden>
+    <div class="confirm-dialog" role="alertdialog" aria-modal="true"
+         aria-labelledby="confirm-title" aria-describedby="confirm-message">
+        <div class="confirm-icon" id="confirm-icon" aria-hidden="true">!</div>
+        <div class="confirm-body">
+            <h2 id="confirm-title">Emin misiniz?</h2>
+            <p id="confirm-message">Bu işlem geri alınamaz.</p>
+        </div>
+        <div class="confirm-actions">
+            <button type="button" class="btn-mini" id="confirm-cancel">Vazgeç</button>
+            <button type="button" class="btn-mini btn-mini-danger" id="confirm-ok">Onayla</button>
+        </div>
+    </div>
+</div>

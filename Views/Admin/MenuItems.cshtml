@@ -3,7 +3,7 @@
     ViewData["Title"] = "Menü Ürünleri";
     var grouped = Model.Items
         .GroupBy(x => x.Category)
-        .OrderBy(g => g.Key)
+        .OrderBy(g => MenuCategories.IndexOf(g.Key))
         .ToList();
     var activeCount = Model.Items.Count(x => x.IsAvailable);
 }
@@ -17,14 +17,26 @@
     <a class="btn-warm" asp-action="CreateMenuItem">+ Yeni Ürün</a>
 </div>
 
-<div class="category-summary">
-    <span class="summary-pill"><strong>@Model.Items.Count</strong> ürün</span>
-    <span class="summary-pill"><strong>@activeCount</strong> satışta</span>
-    <span class="summary-pill"><strong>@(Model.Items.Count - activeCount)</strong> kapalı</span>
+<div class="menu-stats">
+    <div class="menu-stat">
+        <span>Toplam ürün</span>
+        <strong>@Model.Items.Count ürün</strong>
+    </div>
+    <div class="menu-stat menu-stat-success">
+        <span>Satışta</span>
+        <strong>@activeCount satışta</strong>
+    </div>
+    <div class="menu-stat menu-stat-muted">
+        <span>Kapalı</span>
+        <strong>@(Model.Items.Count - activeCount) kapalı</strong>
+    </div>
+</div>
+
+<div class="category-summary" aria-label="Kategoriler">
     @for (var i = 0; i < grouped.Count; i++)
     {
         <a class="summary-pill summary-pill-link" href="#kategori-@i">
-            @grouped[i].Key · @grouped[i].Count()
+            @grouped[i].Key
         </a>
     }
 </div>
@@ -81,7 +93,9 @@ else
                                     </form>
                                     <a class="btn-mini" asp-action="EditMenuItem" asp-route-id="@item.Id">Düzenle</a>
                                     <form asp-action="DeleteMenuItem" method="post"
-                                          onsubmit="return confirm('@item.Name ürününü silmek istediğinize emin misiniz?');">
+                                          data-confirm="@(item.Name + " ürününü menüden kalıcı olarak silmek istediğinize emin misiniz?")"
+                                          data-confirm-title="Ürün silinecek"
+                                          data-confirm-ok="Ürünü sil">
                                         <input type="hidden" name="id" value="@item.Id" />
                                         <button type="submit" class="btn-mini btn-mini-danger">Sil</button>
                                     </form>

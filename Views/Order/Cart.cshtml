@@ -107,7 +107,9 @@ else
             }
 
             <form asp-action="ClearCart" method="post" class="mt-2"
-                  onsubmit="return confirm('Sepetteki tüm ürünler kaldırılsın mı?');">
+                  data-confirm="Sepetinizdeki tüm ürünler kaldırılacak. Devam etmek istiyor musunuz?"
+                  data-confirm-title="Sepet temizlenecek"
+                  data-confirm-ok="Sepeti temizle">
                 <button type="submit" class="btn-ghost btn-clear w-100">Sepeti Temizle</button>
             </form>
 

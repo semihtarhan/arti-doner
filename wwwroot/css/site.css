@@ -2039,3 +2039,85 @@ body > .container {
 .guest-stepper input {
   width: 3.4rem;
 }
+
+/* ---------- Onay penceresi ---------- */
+.confirm-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 120;
+  display: grid;
+  place-items: center;
+  padding: 1rem;
+  background: rgba(28, 12, 6, 0.55);
+  backdrop-filter: blur(3px);
+}
+
+.confirm-overlay[hidden] {
+  display: none;
+}
+
+body.confirm-open {
+  overflow: hidden;
+}
+
+.confirm-dialog {
+  width: 100%;
+  max-width: 440px;
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 20px;
+  padding: 1.3rem 1.4rem;
+  box-shadow: 0 24px 60px rgba(20, 6, 1, 0.4);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 1rem;
+  animation: confirmIn 0.16s ease;
+}
+
+@keyframes confirmIn {
+  from { opacity: 0; transform: translateY(8px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+
+.confirm-icon {
+  grid-row: 1;
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 14px;
+  display: grid;
+  place-items: center;
+  font-weight: 900;
+  font-size: 1.4rem;
+  background: #fdeceb;
+  color: #8f1d16;
+}
+
+.confirm-icon-info {
+  background: #fff5e2;
+  color: #8a5a05;
+}
+
+.confirm-body h2 {
+  font-size: 1.12rem;
+  margin: 0 0 0.35rem;
+}
+
+.confirm-body p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.92rem;
+  line-height: 1.45;
+}
+
+.confirm-actions {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: flex-end;
+  gap: 0.55rem;
+  margin-top: 1.1rem;
+}
+
+.confirm-actions .btn-mini {
+  padding: 0.55rem 1rem;
+  font-size: 0.85rem;
+}

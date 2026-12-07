@@ -85,8 +85,12 @@
     <section class="orders-closed-notice" role="status">
         <span class="orders-closed-icon">🛑</span>
         <div>
-            <strong>Döner tükendi, siparişler geçici olarak kapalı.</strong>
-            <span>Yeni siparişler döner yenilendiğinde tekrar açılacak. Anlayışınız için teşekkürler.</span>
+            <strong>@Model.ClosedReason</strong>
+            <span>
+                @(Model.DonerStatus == DonerStatus.Tukendi
+                    ? "Yeni siparişler döner yenilendiğinde tekrar açılacak."
+                    : $"Çalışma saatlerimiz: bugün {Model.TodayHours}. Açılışta tekrar bekleriz.")
+            </span>
         </div>
     </section>
 }
@@ -181,7 +185,7 @@
                     aria-controls="panel-@Slug(category.Category)"
                     aria-selected="@(isActive ? "true" : "false")"
                     data-category="@Slug(category.Category)">
-                <img src="~/images/small/cat-@(Slug(category.Category)).svg" alt="" loading="lazy" />
+                <img src="~/images/small/cat-@(Slug(category.Category)).svg" alt="" loading="lazy" asp-append-version="true" />
                 <span>@category.Category</span>
             </button>
         }
@@ -200,7 +204,7 @@
             @if (showAll)
             {
                 <h3 class="menu-panel-title">
-                    <img src="~/images/small/cat-@(slug).svg" alt="" loading="lazy" />
+                    <img src="~/images/small/cat-@(slug).svg" alt="" loading="lazy" asp-append-version="true" />
                     @category.Category
                 </h3>
             }
@@ -246,7 +250,8 @@
                                 </label>
                                 @if (Model.OrdersClosed)
                                 {
-                                    <button type="button" class="btn-add btn-disabled" disabled>Şu anda kapalı</button>
+                                    <button type="button" class="btn-add btn-disabled" disabled
+                                            title="@Model.ClosedReason">Şu anda kapalı</button>
                                 }
                                 else
                                 {

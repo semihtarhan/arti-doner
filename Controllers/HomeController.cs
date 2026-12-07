@@ -1,4 +1,5 @@
 using ArtiDoner.Data;
+using ArtiDoner.Models;
 using ArtiDoner.Models.Entities;
 using ArtiDoner.Models.Enums;
 using ArtiDoner.Models.ViewModels;
@@ -8,15 +9,12 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ArtiDoner.Controllers;
 
-public class HomeController(DonerDbContext db, CartService cart) : Controller
+public class HomeController(DonerDbContext db, CartService cart, ShopStateService shopState) : Controller
 {
-    private static readonly string[] CategoryOrder = ["Döner", "Menü", "Tabak", "Çorba", "Yan Ürün", "İçecek"];
-
     public async Task<IActionResult> Index(string? kategori, CancellationToken cancellationToken)
     {
-        var status = await db.ShopStatuses
-            .AsNoTracking()
-            .FirstOrDefaultAsync(cancellationToken) ?? new ShopStatus();
+        var state = await shopState.GetAsync(cancellationToken);
+        var now = ShopHours.UtcNow;
 
         var items = await db.MenuItems
             .AsNoTracking()
@@ -28,9 +26,7 @@ public class HomeController(DonerDbContext db, CartService cart) : Controller
 
         var categories = items
             .GroupBy(x => x.Category)
-            .OrderBy(g => Array.IndexOf(CategoryOrder, g.Key) is var index && index >= 0
-                ? index
-                : CategoryOrder.Length)
+            .OrderBy(g => MenuCategories.IndexOf(g.Key))
             .Select(g => (
                 Category: g.Key,
                 Items: (IReadOnlyList<MenuItemCard>)g
@@ -48,19 +44,22 @@ public class HomeController(DonerDbContext db, CartService cart) : Controller
         var model = new HomeViewModel
         {
             ActiveCategory = activeCategory,
-            OrdersClosed = status.DonerStatus == DonerStatus.Tukendi,
-            DonerStatus = status.DonerStatus,
-            DonerStatusImage = status.DonerStatus switch
+            OrdersClosed = state.OrdersClosed,
+            ClosedReason = state.ClosedReason,
+            IsOpenNow = state.IsOpenNow,
+            TodayHours = ShopHours.TodayHoursText(now),
+            DonerStatus = state.DonerStatus,
+            DonerStatusImage = state.DonerStatus switch
             {
                 DonerStatus.AzKaldi => "azkaldi.svg",
                 DonerStatus.Tukendi => "tukendi.svg",
                 _ => "bol.svg"
             },
-            DonerStatusText = status.DonerStatus.GetDescription(),
-            DonerStatusTone = status.DonerStatus.Tone(),
-            CrowdStatusText = status.CrowdStatus.GetDescription(),
-            CrowdStatusTone = status.CrowdStatus.Tone(),
-            StatusUpdatedAt = status.UpdatedAt,
+            DonerStatusText = state.DonerStatus.GetDescription(),
+            DonerStatusTone = state.DonerStatus.Tone(),
+            CrowdStatusText = state.CrowdStatus.GetDescription(),
+            CrowdStatusTone = state.CrowdStatus.Tone(),
+            StatusUpdatedAt = state.UpdatedAt,
             Categories = categories,
             CartCount = cart.Count
         };

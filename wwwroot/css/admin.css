@@ -859,3 +859,44 @@ body.admin-body {
 .admin-table tr.row-muted td {
   opacity: 0.62;
 }
+
+/* ---------- Menü ürünleri: istatistik ve kategori gezinmesi ---------- */
+.menu-stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 0.8rem;
+  margin-bottom: 1.1rem;
+}
+
+.menu-stat {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 0.85rem 1rem;
+  box-shadow: var(--shadow-sm);
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+}
+
+.menu-stat span {
+  font-size: 0.74rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  font-weight: 700;
+}
+
+.menu-stat strong {
+  font-size: 1.25rem;
+  color: var(--brand);
+}
+
+.menu-stat-success strong { color: #14663a; }
+.menu-stat-muted strong { color: #6b5646; }
+
+.category-summary {
+  padding-bottom: 0.4rem;
+  border-bottom: 1px dashed var(--line);
+  margin-bottom: 1.2rem;
+}

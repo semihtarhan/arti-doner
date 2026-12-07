@@ -96,6 +96,18 @@ Kroki üzerinden boş bir masa seçer ve kişi sayısını belirtir.
 - Çalışma saatleri: Pazartesi–Cuma 11:00–21:00, Cumartesi–Pazar 11:00–20:00.
 - Kurallar `Models/ShopHours.cs` içinde; sunucu tarafında tekrar doğrulanır.
 
+## Çalışma Saatleri Dışında Sipariş
+
+Döner tükendiyse **veya** çalışma saatleri dışındaysa sipariş alımı kapatılır:
+ana sayfada uyarı görünür, "Sepete Ekle" düğmeleri devre dışı kalır ve checkout'a girilemez.
+
+| Ortam | Davranış | Ayar |
+|---|---|---|
+| Canlı | Saatler uygulanır | `Shop:EnforceHours` = `true` (`appsettings.json`) |
+| Geliştirme | Saatler **uygulanmaz** (test kolaylığı) | `Shop:EnforceHours` = `false` (`appsettings.Development.json`) |
+
+Canlıda `Shop__EnforceHours` ortam değişkeniyle de yönetilebilir.
+
 ## Sipariş Akışı
 
 1. Müşteri menüden ürün seçer, içerikleri (patates, domates, turşu, ketçap, mayonez) ekler/çıkarır.

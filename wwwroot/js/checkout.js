@@ -67,6 +67,8 @@
         });
     });
 
+    var guestTimer = null;
+
     document.querySelectorAll("[data-guest-step]").forEach(function (button) {
         button.addEventListener("click", function () {
             if (!guestInput) {
@@ -77,7 +79,15 @@
             var next = clampGuest(current + parseInt(button.dataset.guestStep, 10));
 
             guestInput.value = String(next);
-            guestInput.dispatchEvent(new Event("change", { bubbles: true }));
+
+            // Hızlı tıklamalarda işlem yağmurunu önlemek için 500 ms bekle.
+            if (guestTimer) {
+                window.clearTimeout(guestTimer);
+            }
+
+            guestTimer = window.setTimeout(function () {
+                guestInput.dispatchEvent(new Event("change", { bubbles: true }));
+            }, 500);
         });
     });
 

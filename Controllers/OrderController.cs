@@ -20,6 +20,7 @@ public class OrderController(
     IEmailSender emailSender,
     DevCodeSink devCodes,
     IOptions<SmtpOptions> smtpOptions,
+    ShopStateService shopState,
     IWebHostEnvironment environment,
     ILogger<OrderController> logger) : Controller
 {
@@ -40,12 +41,13 @@ public class OrderController(
             .FirstOrDefaultAsync(x => x.Id == menuItemId, cancellationToken);
 
         var isAjax = IsAjaxRequest();
+        var closedReason = (await shopState.GetAsync(cancellationToken)).ClosedReason;
 
-        if (await IsOrderingClosedAsync(cancellationToken))
+        if (closedReason is not null)
         {
             return isAjax
-                ? Json(new { ok = false, message = "Döner tükendiği için şu anda sipariş alınamıyor." })
-                : RedirectToHomeWithMessage("Döner tükendiği için şu anda sipariş alınamıyor.", "warning", "menu");
+                ? Json(new { ok = false, message = closedReason })
+                : RedirectToHomeWithMessage(closedReason, "warning", "menu");
         }
 
         if (item is null || !item.IsAvailable)
@@ -139,9 +141,11 @@ public class OrderController(
     [HttpGet]
     public async Task<IActionResult> Checkout(CancellationToken cancellationToken)
     {
-        if (await IsOrderingClosedAsync(cancellationToken))
+        var closedReason = (await shopState.GetAsync(cancellationToken)).ClosedReason;
+
+        if (closedReason is not null)
         {
-            TempData["Message"] = "Döner tükendiği için şu anda sipariş alınamıyor.";
+            TempData["Message"] = closedReason;
             TempData["MessageTone"] = "warning";
             return RedirectToAction(nameof(HomeController.Index), "Home", null, "menu");
         }
@@ -162,9 +166,11 @@ public class OrderController(
     [ValidateAntiForgeryToken]
     public async Task<IActionResult> Checkout(CheckoutViewModel model, CancellationToken cancellationToken)
     {
-        if (await IsOrderingClosedAsync(cancellationToken))
+        var closedReason = (await shopState.GetAsync(cancellationToken)).ClosedReason;
+
+        if (closedReason is not null)
         {
-            TempData["Message"] = "Döner tükendiği için şu anda sipariş alınamıyor.";
+            TempData["Message"] = closedReason;
             TempData["MessageTone"] = "warning";
             return RedirectToAction(nameof(HomeController.Index), "Home", null, "menu");
         }
@@ -508,17 +514,6 @@ public class OrderController(
             """;
 
         return (subject, html, text);
-    }
-
-    private async Task<bool> IsOrderingClosedAsync(CancellationToken cancellationToken)
-    {
-        var donerStatus = await db.ShopStatuses
-            .AsNoTracking()
-            .OrderBy(x => x.Id)
-            .Select(x => (DonerStatus?)x.DonerStatus)
-            .FirstOrDefaultAsync(cancellationToken);
-
-        return donerStatus == DonerStatus.Tukendi;
     }
 
     private bool IsAjaxRequest() =>

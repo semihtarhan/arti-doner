@@ -32,8 +32,14 @@ public sealed class HomeViewModel
 
     public string DonerStatusImage { get; init; } = "bol.svg";
 
-    /// <summary>Döner tükendiğinde sipariş alımı kapatılır.</summary>
+    /// <summary>Döner tükendiğinde veya çalışma saatleri dışında sipariş alımı kapatılır.</summary>
     public bool OrdersClosed { get; init; }
+
+    public string? ClosedReason { get; init; }
+
+    public bool IsOpenNow { get; init; } = true;
+
+    public string TodayHours { get; init; } = string.Empty;
 
     public string? DonerStatusText { get; init; }
 

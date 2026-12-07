@@ -76,7 +76,9 @@
                                     <button type="submit" class="btn-mini">@(ingredient.IsAvailable ? "Pasif yap" : "Aktif yap")</button>
                                 </form>
                                 <form asp-action="DeleteIngredient" method="post"
-                                      onsubmit="return confirm('@ingredient.Name içeriğini silmek istediğinize emin misiniz? Tüm ürünlerden de kaldırılır.');">
+                                      data-confirm="@(ingredient.Name + " içeriğini silmek istediğinize emin misiniz? Bu içerik tüm ürünlerden de kaldırılır.")"
+                                      data-confirm-title="İçerik silinecek"
+                                      data-confirm-ok="İçeriği sil">
                                     <input type="hidden" name="id" value="@ingredient.Id" />
                                     <button type="submit" class="btn-mini btn-mini-danger">Sil</button>
                                 </form>
