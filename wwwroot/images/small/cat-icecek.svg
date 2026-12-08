@@ -1,66 +1,61 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1000" viewBox="0 0 1600 1000">
- <defs>
-  <linearGradient id="bg" x2="0" y2="1"><stop stop-color="#211c1a"/><stop offset=".55" stop-color="#574033"/><stop offset="1" stop-color="#c59b70"/></linearGradient>
-  <radialGradient id="glow"><stop stop-color="#f9d79c" stop-opacity=".85"/><stop offset="1" stop-color="#f9d79c" stop-opacity="0"/></radialGradient>
-  <linearGradient id="stone" x2="0" y2="1"><stop stop-color="#f3e5d2"/><stop offset="1" stop-color="#b99b7d"/></linearGradient>
-  <linearGradient id="orange" x2=".8" y2="1"><stop stop-color="#ffb52e"/><stop offset=".45" stop-color="#ff850d"/><stop offset="1" stop-color="#c94b08"/></linearGradient>
-  <linearGradient id="glass" x2="1" y2="0"><stop stop-color="#fff" stop-opacity=".25"/><stop offset=".22" stop-color="#fff" stop-opacity=".05"/><stop offset=".72" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity=".5"/></linearGradient>
-  <linearGradient id="ayran" x2="0" y2="1"><stop stop-color="#fffefa"/><stop offset=".8" stop-color="#e8e4d8"/><stop offset="1" stop-color="#d1cbbd"/></linearGradient>
-  <linearGradient id="soda" x2="0" y2="1"><stop stop-color="#e9fbff" stop-opacity=".65"/><stop offset="1" stop-color="#8ec7d2" stop-opacity=".2"/></linearGradient>
-  <filter id="shadow" x="-30%" y="-30%" width="160%" height="180%"><feGaussianBlur stdDeviation="18"/></filter>
-  <filter id="soft"><feGaussianBlur stdDeviation="35"/></filter>
-  <clipPath id="clipOrange"><path d="M395 330 Q395 285 430 270 L430 230 Q430 210 450 210 H500 Q520 210 520 230 V270 Q555 285 555 330 L575 760 Q578 815 525 830 H425 Q372 815 375 760Z"/></clipPath>
-  <clipPath id="clipWater"><path d="M1050 335 Q1050 290 1085 275 L1085 235 Q1085 215 1105 215 H1155 Q1175 215 1175 235 V275 Q1210 290 1210 335 L1235 755 Q1238 810 1185 825 H1075 Q1022 810 1025 755Z"/></clipPath>
-  <clipPath id="clipGlass"><path d="M650 280 Q650 255 675 255 H925 Q950 255 950 280 L925 835 Q922 865 800 870 Q678 865 675 835Z"/></clipPath>
- </defs>
- <!-- elegant warm studio backdrop -->
- <rect width="1600" height="1000" fill="url(#bg)"/>
- <ellipse cx="180" cy="260" rx="360" ry="420" fill="#c9a25f" opacity=".28" filter="url(#soft)"/>
- <ellipse cx="1380" cy="250" rx="300" ry="470" fill="#f2bd72" opacity=".2" filter="url(#soft)"/>
- <circle cx="1320" cy="200" r="280" fill="url(#glow)" opacity=".55"/>
- <g opacity=".25" fill="#18251c"><path d="M0 0H130V500H0Z"/><path d="M80 0H100V510H80Z"/><path d="M150 0H165V510H150Z"/></g>
- <g opacity=".28" fill="#17251c"><path d="M1450 0h22v530h-22zM1510 0h18v530h-18zM1570 0h30v530h-30z"/></g>
- <!-- distant foliage silhouettes -->
- <g fill="#263a2a" opacity=".7"><path d="M0 540 Q80 390 165 500 Q220 365 300 535 Q350 440 410 560 L410 650H0Z"/><path d="M1190 570 Q1270 390 1350 535 Q1430 380 1510 540 Q1560 460 1600 560V650H1190Z"/></g>
- <!-- countertop -->
- <path d="M0 600 Q800 565 1600 600 V1000 H0Z" fill="url(#stone)"/>
- <path d="M0 620 Q800 590 1600 620" fill="none" stroke="#fff5e8" stroke-width="8" opacity=".6"/>
- <g stroke="#9f8065" opacity=".23" fill="none" stroke-width="4"><path d="M0 760 Q380 720 760 770 T1600 750"/><path d="M0 900 Q400 850 820 900 T1600 875"/><path d="M250 600L450 1000M1220 600L1040 1000"/></g>
- <!-- shadows -->
- <ellipse cx="800" cy="865" rx="540" ry="60" fill="#2b211c" opacity=".35" filter="url(#shadow)"/>
- <!-- orange slices -->
- <g transform="translate(285 765)"><circle r="95" fill="#e86b08"/><circle r="82" fill="#ffb22b"/><circle r="68" fill="#ff8b13"/><g stroke="#ffe2a0" stroke-width="6"><path d="M0 0L0 -66M0 0L58 -33M0 0L58 34M0 0L0 66M0 0L-58 34M0 0L-58 -33"/></g><circle r="9" fill="#fff0c5"/></g>
- <g transform="translate(190 700) rotate(-18)"><path d="M0 0 Q-80 -70 -135 -5 Q-80 35 0 0" fill="#31533a"/><path d="M-130 -7L-8 -2" stroke="#9db37b" stroke-width="4"/></g>
- <!-- orange soda bottle -->
- <g>
-  <ellipse cx="475" cy="836" rx="118" ry="20" fill="#6c4328" opacity=".28"/>
-  <path d="M395 330 Q395 285 430 270 L430 230 Q430 210 450 210 H500 Q520 210 520 230 V270 Q555 285 555 330 L575 760 Q578 815 525 830 H425 Q372 815 375 760Z" fill="url(#orange)" stroke="#f7d18c" stroke-width="7"/>
-  <g clip-path="url(#clipOrange)"><rect x="390" y="300" width="175" height="540" fill="url(#glass)"/><path d="M425 300Q410 500 430 790" stroke="#fff4c7" stroke-width="13" opacity=".35" fill="none"/><path d="M540 320Q560 550 540 790" stroke="#8b3500" stroke-width="10" opacity=".25" fill="none"/></g>
-  <rect x="425" y="188" width="100" height="38" rx="9" fill="#d8d2c7" stroke="#fff" stroke-width="5"/><path d="M430 199h90M430 210h90" stroke="#8e887f" stroke-width="4"/>
-  <g fill="#fff8dc" opacity=".7"><circle cx="420" cy="400" r="7"/><circle cx="445" cy="470" r="5"/><circle cx="525" cy="535" r="8"/><circle cx="410" cy="650" r="6"/><circle cx="530" cy="710" r="5"/><circle cx="470" cy="760" r="7"/></g>
-  <path d="M405 345Q390 550 410 755" stroke="#fff" stroke-width="8" opacity=".35" fill="none"/>
- </g>
- <!-- ayran glass -->
- <g>
-  <ellipse cx="800" cy="872" rx="155" ry="23" fill="#5b4435" opacity=".25"/>
-  <path d="M650 280 Q650 255 675 255 H925 Q950 255 950 280 L925 835 Q922 865 800 870 Q678 865 675 835Z" fill="url(#ayran)" stroke="#fffdf7" stroke-width="9"/>
-  <g clip-path="url(#clipGlass)"><rect x="660" y="265" width="280" height="620" fill="url(#glass)"/><path d="M690 300Q680 520 700 820" stroke="#fff" stroke-width="17" opacity=".65" fill="none"/><path d="M915 320Q930 550 910 820" stroke="#b8b1a4" stroke-width="8" opacity=".3" fill="none"/></g>
-  <ellipse cx="800" cy="280" rx="146" ry="25" fill="#fffefa" stroke="#e3dfd5" stroke-width="6"/>
-  <ellipse cx="800" cy="283" rx="126" ry="13" fill="#f4f1e8"/>
-  <g fill="#fff" opacity=".8"><circle cx="730" cy="360" r="7"/><circle cx="850" cy="410" r="5"/><circle cx="780" cy="500" r="6"/><circle cx="880" cy="590" r="7"/><circle cx="740" cy="700" r="5"/><circle cx="840" cy="770" r="6"/></g>
- </g>
- <!-- sparkling plain soda bottle -->
- <g>
-  <ellipse cx="1130" cy="836" rx="120" ry="20" fill="#594a3b" opacity=".25"/>
-  <path d="M1050 335 Q1050 290 1085 275 L1085 235 Q1085 215 1105 215 H1155 Q1175 215 1175 235 V275 Q1210 290 1210 335 L1235 755 Q1238 810 1185 825 H1075 Q1022 810 1025 755Z" fill="url(#soda)" stroke="#e8f7f7" stroke-width="8"/>
-  <g clip-path="url(#clipWater)"><rect x="1030" y="280" width="205" height="560" fill="url(#glass)"/><path d="M1070 320Q1045 550 1070 790" stroke="#fff" stroke-width="14" opacity=".55" fill="none"/><path d="M1190 330Q1215 570 1190 790" stroke="#fff" stroke-width="9" opacity=".45" fill="none"/>
-   <g fill="#fff" opacity=".85"><circle cx="1080" cy="420" r="5"/><circle cx="1150" cy="390" r="7"/><circle cx="1110" cy="500" r="4"/><circle cx="1180" cy="560" r="6"/><circle cx="1090" cy="620" r="7"/><circle cx="1160" cy="690" r="5"/><circle cx="1120" cy="755" r="6"/><circle cx="1195" cy="735" r="4"/></g>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="Ayran, gazoz ve kola">
+  <defs>
+    <linearGradient id="bgIcecek" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fff8ec" />
+      <stop offset="1" stop-color="#ffe6c4" />
+    </linearGradient>
+    <linearGradient id="cola" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8f2a1e" />
+      <stop offset="1" stop-color="#4d120c" />
+    </linearGradient>
+    <linearGradient id="orange" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#ffb347" />
+      <stop offset="1" stop-color="#f08a17" />
+    </linearGradient>
+  </defs>
+
+  <rect width="800" height="600" fill="url(#bgIcecek)" />
+  <circle cx="650" cy="120" r="170" fill="#ffd9a0" opacity="0.5" />
+  <ellipse cx="400" cy="510" rx="320" ry="52" fill="#8b5a2b" opacity="0.12" />
+
+  <!-- cola bottle -->
+  <g transform="translate(540 320)">
+    <path d="M-40 -160 L-40 -110 Q-64 -96 -64 -56 L-64 120 Q-64 150 -34 150 L34 150 Q64 150 64 120 L64 -56 Q64 -96 40 -110 L40 -160 Z" fill="url(#cola)" />
+    <rect x="-30" y="-186" width="60" height="30" rx="8" fill="#c62f20" />
+    <rect x="-24" y="-184" width="48" height="8" rx="4" fill="#e8574a" opacity="0.8" />
+    <path d="M-24 -10 Q0 6 24 -10 L24 60 Q0 76 -24 60 Z" fill="#f4e3cf" />
+    <text x="0" y="40" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="22" font-weight="800" fill="#a11d1d">COLA</text>
+    <rect x="-18" y="-72" width="8" height="190" rx="4" fill="#ffffff" opacity="0.14" />
   </g>
-  <rect x="1080" y="193" width="100" height="40" rx="9" fill="#d8d2c7" stroke="#fff" stroke-width="5"/><path d="M1085 204h90M1085 215h90" stroke="#8e887f" stroke-width="4"/>
- </g>
- <!-- ice and droplets on counter -->
- <g fill="#e9fbff" fill-opacity=".7" stroke="#fff" stroke-width="4"><path d="M600 850l35 -8 25 28 -13 34 -39 1 -20 -27z"/><path d="M1290 820l30 -12 28 24 -8 34 -37 6 -24 -25z"/><path d="M970 900l25 -8 23 20 -9 29 -29 4 -20 -22z"/></g>
- <g fill="#fff" opacity=".55"><circle cx="610" cy="700" r="8"/><circle cx="1000" cy="760" r="6"/><circle cx="1270" cy="680" r="7"/><circle cx="350" cy="870" r="5"/></g>
- <!-- subtle premium framing -->
- <rect x="24" y="24" width="1552" height="952" rx="18" fill="none" stroke="#f5d9ad" stroke-opacity=".35" stroke-width="3"/>
+
+  <!-- orange bottle -->
+  <g transform="translate(200 330)">
+    <path d="M-38 -140 L-38 -96 Q-60 -84 -60 -46 L-60 116 Q-60 144 -32 144 L32 144 Q60 144 60 116 L60 -46 Q60 -84 38 -96 L38 -140 Z" fill="url(#orange)" />
+    <rect x="-28" y="-166" width="56" height="28" rx="8" fill="#e8ecf2" />
+    <path d="M-22 0 Q0 14 22 0 L22 66 Q0 80 -22 66 Z" fill="#fff5e6" opacity="0.95" />
+    <text x="0" y="44" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="18" font-weight="800" fill="#d97312">PORTAKAL</text>
+    <circle cx="0" cy="-40" r="16" fill="#ff9f1c" opacity="0.75" />
+    <rect x="-16" y="-60" width="7" height="176" rx="4" fill="#ffffff" opacity="0.2" />
+  </g>
+
+  <!-- ayran glass -->
+  <g transform="translate(370 340)">
+    <path d="M-64 -130 L64 -130 L52 126 Q0 146 -52 126 Z" fill="#eef6ff" opacity="0.9" />
+    <path d="M-60 -40 L60 -40 L52 120 Q0 140 -52 120 Z" fill="#ffffff" />
+    <ellipse cx="0" cy="-40" rx="60" ry="16" fill="#ffffff" />
+    <path d="M-52 -54 Q-26 -74 0 -54 Q26 -34 52 -54" fill="none" stroke="#ffffff" stroke-width="8" opacity="0.85" stroke-linecap="round" />
+    <g fill="#e2edf8">
+      <circle cx="-22" cy="10" r="7" />
+      <circle cx="20" cy="38" r="6" />
+      <circle cx="-8" cy="70" r="5" />
+      <circle cx="30" cy="86" r="4" />
+    </g>
+    <rect x="-46" y="-24" width="8" height="130" rx="4" fill="#cfe0f3" opacity="0.6" />
+  </g>
+
+  <g fill="#bfe3ff" opacity="0.7">
+    <circle cx="120" cy="470" r="8" />
+    <circle cx="660" cy="450" r="7" />
+    <circle cx="700" cy="480" r="5" />
+  </g>
 </svg>
