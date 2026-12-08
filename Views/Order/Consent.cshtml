@@ -1,0 +1,160 @@
+@model ConsentViewModel
+@{
+    ViewData["Title"] = "KVKK Onayı";
+    var alreadyRead = Model.ReadToEnd == "1";
+}
+
+<div class="page-head kvkk-head">
+    <span class="eyebrow">Son adım · Zorunlu onay</span>
+    <h1>KVKK Aydınlatma Metni</h1>
+    <p>
+        Siparişiniz oluşturulmadan önce aşağıdaki metnin <strong>tamamını okumanız</strong> ve onaylamanız gerekir.
+        Sürüm: <strong>@Model.TextVersion</strong>
+    </p>
+</div>
+
+<div class="consent-layout">
+    <form asp-action="Consent" method="post" class="consent-form" id="kvkk-form"
+          data-already-read="@(alreadyRead ? "true" : "false")">
+        <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
+
+        @if (!string.IsNullOrWhiteSpace(Model.Error))
+        {
+            <div class="notice notice-warning" role="alert">@Model.Error</div>
+        }
+
+        <div class="panel kvkk-reader-panel">
+            <div class="kvkk-reader-head">
+                <div>
+                    <h2>Metnin tamamı</h2>
+                    <p class="field-hint">
+                        Onay kutusu, metnin sonuna geldiğinizde etkinleşir.
+                        <a asp-controller="Home" asp-action="Kvkk" target="_blank" rel="noopener">Metni ayrı sekmede aç</a>
+                    </p>
+                </div>
+                <span class="kvkk-progress" id="kvkk-progress" aria-live="polite">Okunuyor…</span>
+            </div>
+
+            <div class="kvkk-reader" id="kvkk-reader" tabindex="0" role="region"
+                 aria-label="KVKK aydınlatma metni, kaydırılabilir">
+                @foreach (var part in KvkkText.Sections)
+                {
+                    <div class="kvkk-section">
+                        <h3>@part.Heading</h3>
+
+                        @foreach (var paragraph in part.Paragraphs)
+                        {
+                            <p>@paragraph</p>
+                        }
+
+                        @if (part.Bullets is { Count: > 0 })
+                        {
+                            <ul>
+                                @foreach (var bullet in part.Bullets)
+                                {
+                                    <li>@bullet</li>
+                                }
+                            </ul>
+                        }
+                    </div>
+                }
+
+                <p class="kvkk-contact">
+                    <strong>@KvkkText.ControllerName</strong><br />
+                    @KvkkText.ControllerAddress<br />
+                    Telefon: @KvkkText.ControllerPhone · E-posta:
+                    <a href="mailto:@KvkkText.ControllerEmail">@KvkkText.ControllerEmail</a>
+                </p>
+
+                <div class="kvkk-end" id="kvkk-end">Metnin sonuna ulaştınız.</div>
+            </div>
+
+            <noscript>
+                <div class="notice notice-danger">
+                    Onay adımı için tarayıcınızda JavaScript etkin olmalıdır. Lütfen JavaScript'i açıp sayfayı yenileyin.
+                </div>
+            </noscript>
+        </div>
+
+        <div class="panel kvkk-consent-panel">
+            <input type="hidden" asp-for="ReadToEnd" id="kvkk-read-to-end" />
+
+            <label class="switch kvkk-switch">
+                @* asp-for kullanılmıyor: gizli "false" alanı bool bağlamayı bozabiliyor. *@
+                <input type="checkbox" id="kvkk-accept" name="Accepted" value="true"
+                       checked="@Model.Accepted" disabled="@(!alreadyRead)" />
+                <span>
+                    <strong>KVKK aydınlatma metnini baştan sona okudum ve anladım.</strong><br />
+                    Kişisel verilerimin siparişimin oluşturulması amacıyla işlenmesine ve yurt dışında
+                    barındırma/e-posta hizmeti kapsamında aktarılmasına <strong>açık rıza veriyorum</strong>.
+                </span>
+            </label>
+            <span asp-validation-for="Accepted" class="field-error"></span>
+            <span asp-validation-for="ReadToEnd" class="field-error"></span>
+
+            <p class="kvkk-legal-note">
+                Onay vermeden siparişiniz mutfağa iletilmez ve e-posta doğrulama kodu gönderilmez.
+                Onay kaydınız tarih, metin sürümü ve IP adresinizin geri döndürülemez özetiyle birlikte saklanır.
+            </p>
+
+            <div class="consent-actions">
+                <a class="btn-ghost" asp-action="Checkout">← Bilgileri düzenle</a>
+                <button type="submit" class="btn-warm" id="kvkk-submit" disabled>
+                    Onayla ve Doğrulama Kodunu Gönder
+                </button>
+            </div>
+        </div>
+    </form>
+
+    <aside class="cart-summary">
+        <h3>Sipariş Özeti</h3>
+
+        <div class="consent-customer">
+            <small>Alıcı</small>
+            <strong>@Model.CustomerName</strong>
+            <span>@Model.CustomerEmail</span>
+            @if (Model.TableNumber is not null)
+            {
+                <span class="table-badge">🪑 Masa @Model.TableNumber · @Model.GuestCount kişi</span>
+            }
+        </div>
+
+        @foreach (var line in Model.Cart.Lines)
+        {
+            <div class="mini-line">
+                <div>
+                    <strong>@line.Quantity x @line.Name</strong>
+                    @if (line.Extras.Count > 0 || line.Removed.Count > 0)
+                    {
+                        <div class="line-tags">
+                            @foreach (var extra in line.Extras)
+                            {
+                                <span class="tag tag-add">+ @extra</span>
+                            }
+                            @foreach (var removed in line.Removed)
+                            {
+                                <span class="tag tag-remove">− @removed</span>
+                            }
+                        </div>
+                    }
+                </div>
+                <span>@line.LineTotal.ToString("0.##") ₺</span>
+            </div>
+        }
+
+        <div class="summary-row total">
+            <span>Toplam</span>
+            <strong>@Model.Cart.Total.ToString("0.##") ₺</strong>
+        </div>
+
+        <p class="kvkk-retention-note">
+            Kişisel verileriniz en fazla <strong>@Model.RetentionDays gün</strong> saklanır,
+            ardından anonim hale getirilir.
+        </p>
+    </aside>
+</div>
+
+@section Scripts {
+    <partial name="_ValidationScriptsPartial" />
+    <script src="~/js/consent.js" asp-append-version="true"></script>
+}

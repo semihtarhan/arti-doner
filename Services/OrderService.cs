@@ -3,6 +3,7 @@ using ArtiDoner.Models;
 using ArtiDoner.Models.Cart;
 using ArtiDoner.Models.Entities;
 using ArtiDoner.Models.Enums;
+using ArtiDoner.Models.Kvkk;
 using ArtiDoner.Models.ViewModels;
 using ArtiDoner.Options;
 using Microsoft.EntityFrameworkCore;
@@ -85,6 +86,7 @@ public sealed class OrderService(
         string? customerNote,
         int? tableNumber,
         int? guestCount,
+        KvkkConsent consent,
         CancellationToken cancellationToken = default)
     {
         if (lines.Count == 0)
@@ -149,6 +151,9 @@ public sealed class OrderService(
             CustomerNote = string.IsNullOrWhiteSpace(customerNote) ? null : customerNote.Trim(),
             TableNumber = tableNumber,
             GuestCount = guestCount,
+            KvkkAcceptedAt = consent.AcceptedAt,
+            KvkkVersion = consent.Version,
+            KvkkIpHash = consent.IpHash,
             TotalPrice = cartView.Total,
             Status = OrderStatus.PendingVerification,
             IsEmailVerified = false,

@@ -67,6 +67,9 @@ public class HomeController(DonerDbContext db, CartService cart, ShopStateServic
         return View(model);
     }
 
+    [HttpGet]
+    public IActionResult Kvkk() => View();
+
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
     public IActionResult Error(int? statusCode = null)
     {

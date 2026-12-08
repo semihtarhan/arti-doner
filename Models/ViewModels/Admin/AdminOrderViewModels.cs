@@ -26,6 +26,10 @@ public sealed class AdminOrderRow
 
     public int? GuestCount { get; init; }
 
+    public DateTime? KvkkAcceptedAt { get; init; }
+
+    public string? KvkkVersion { get; init; }
+
     public IReadOnlyList<AdminOrderItemRow> Items { get; init; } = [];
 }
 

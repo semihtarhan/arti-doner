@@ -31,6 +31,7 @@
 
             <div class="field">
                 <label asp-for="CustomerNote">Sipariş Notu <span class="optional">(isteğe bağlı)</span></label>
+
                 <textarea asp-for="CustomerNote" class="input" rows="3" placeholder="Örn. ketçap ayrı olsun, çatal istemiyorum."></textarea>
                 <span asp-validation-for="CustomerNote" class="field-error"></span>
             </div>
@@ -129,8 +130,12 @@
                 </details>
             </section>
 
-            <button type="submit" class="btn-warm w-100">Siparişi Tamamla ve Kodu Gönder</button>
-            <p class="subtle">Sipariş tutarı @Model.Cart.Total.ToString("0.##") ₺. Ödeme teslimde yapılır.</p>
+            <button type="submit" class="btn-warm w-100">Devam Et · KVKK Onayı</button>
+            <p class="subtle">
+                Sipariş tutarı @Model.Cart.Total.ToString("0.##") ₺. Ödeme teslimde yapılır.
+                Sonraki adımda <a asp-controller="Home" asp-action="Kvkk" target="_blank" rel="noopener">KVKK aydınlatma metnini</a>
+                baştan sona okuyup onaylamanız gerekir.
+            </p>
         </form>
     </section>
 

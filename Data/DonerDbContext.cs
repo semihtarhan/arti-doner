@@ -66,9 +66,12 @@ public class DonerDbContext(DbContextOptions<DonerDbContext> options) : DbContex
             entity.Property(x => x.OrderType).HasConversion<string>().HasMaxLength(20);
             entity.Property(x => x.Status).HasConversion<string>().HasMaxLength(30);
             entity.Property(x => x.TotalPrice).HasPrecision(10, 2);
+            entity.Property(x => x.KvkkVersion).HasMaxLength(40);
+            entity.Property(x => x.KvkkIpHash).HasMaxLength(64);
             entity.HasIndex(x => x.OrderCode).IsUnique();
             entity.HasIndex(x => x.CustomerEmail);
             entity.HasIndex(x => new { x.Status, x.CreatedAt });
+            entity.HasIndex(x => new { x.IsEmailVerified, x.AnonymizedAt, x.CreatedAt });
         });
 
         modelBuilder.Entity<PickupOrderItem>(entity =>

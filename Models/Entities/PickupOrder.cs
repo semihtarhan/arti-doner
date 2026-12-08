@@ -32,6 +32,19 @@ public class PickupOrder
     /// <summary>Masa rezervasyonundaki kişi sayısı.</summary>
     public int? GuestCount { get; set; }
 
+    /// <summary>KVKK aydınlatma metninin onaylandığı an.</summary>
+    public DateTime? KvkkAcceptedAt { get; set; }
+
+    [StringLength(40)]
+    public string? KvkkVersion { get; set; }
+
+    /// <summary>Onayın verildiği IP adresinin geri döndürülemez özeti.</summary>
+    [StringLength(64)]
+    public string? KvkkIpHash { get; set; }
+
+    /// <summary>Kişisel verilerin anonimleştirildiği an.</summary>
+    public DateTime? AnonymizedAt { get; set; }
+
     public decimal TotalPrice { get; set; }
 
     public OrderStatus Status { get; set; } = OrderStatus.PendingVerification;

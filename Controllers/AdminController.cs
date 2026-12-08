@@ -679,6 +679,8 @@ public class AdminController(
         ItemCount = order.Items.Sum(x => x.Quantity),
         TableNumber = order.TableNumber,
         GuestCount = order.GuestCount,
+        KvkkAcceptedAt = order.KvkkAcceptedAt,
+        KvkkVersion = order.KvkkVersion,
         Items = order.Items
             .Select(x => new AdminOrderItemRow
             {

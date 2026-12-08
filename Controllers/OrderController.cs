@@ -1,7 +1,10 @@
+using System.Security.Cryptography;
+using System.Text;
 using System.Text.Encodings.Web;
 using ArtiDoner.Data;
 using ArtiDoner.Models;
 using ArtiDoner.Models.Enums;
+using ArtiDoner.Models.Kvkk;
 using ArtiDoner.Models.ViewModels;
 using ArtiDoner.Options;
 using ArtiDoner.Services;
@@ -16,11 +19,13 @@ namespace ArtiDoner.Controllers;
 public class OrderController(
     DonerDbContext db,
     CartService cart,
+    CheckoutDraftStore drafts,
     OrderService orders,
     VerificationCodeService verificationCodes,
     IEmailSender emailSender,
     DevCodeSink devCodes,
     IOptions<SmtpOptions> smtpOptions,
+    IOptions<VerificationOptions> verificationOptions,
     ShopStateService shopState,
     IWebHostEnvironment environment,
     ILogger<OrderController> logger) : Controller
@@ -237,31 +242,131 @@ public class OrderController(
             return View(model);
         }
 
+        // Sipariş burada oluşturulmaz: önce KVKK metninin tamamı okunup onaylanmalıdır.
+        drafts.Save(new CheckoutDraft
+        {
+            CustomerName = model.CustomerName.Trim(),
+            CustomerEmail = model.CustomerEmail.Trim().ToLowerInvariant(),
+            CustomerNote = string.IsNullOrWhiteSpace(model.CustomerNote) ? null : model.CustomerNote.Trim(),
+            TableNumber = tableNumber,
+            GuestCount = guestCount
+        });
+
+        return RedirectToAction(nameof(Consent));
+    }
+
+    [HttpGet]
+    public async Task<IActionResult> Consent(CancellationToken cancellationToken)
+    {
+        var draft = drafts.Get();
+
+        if (draft is null)
+        {
+            TempData["Message"] = "Onay adımının süresi doldu. Lütfen sipariş bilgilerinizi tekrar girin.";
+            TempData["MessageTone"] = "warning";
+            return RedirectToAction(nameof(Checkout));
+        }
+
+        var lines = cart.GetLines();
+
+        if (lines.Count == 0)
+        {
+            drafts.Clear();
+            TempData["Message"] = "Sepetiniz boş.";
+            TempData["MessageTone"] = "info";
+            return RedirectToAction(nameof(HomeController.Index), "Home", null, "menu");
+        }
+
+        return View(await BuildConsentViewModelAsync(draft, cancellationToken));
+    }
+
+    [HttpPost]
+    [ValidateAntiForgeryToken]
+    public async Task<IActionResult> Consent(ConsentViewModel model, CancellationToken cancellationToken)
+    {
+        var draft = drafts.Get();
+
+        if (draft is null)
+        {
+            TempData["Message"] = "Onay adımının süresi doldu. Lütfen sipariş bilgilerinizi tekrar girin.";
+            TempData["MessageTone"] = "warning";
+            return RedirectToAction(nameof(Checkout));
+        }
+
+        var closedReason = (await shopState.GetAsync(cancellationToken)).ClosedReason;
+
+        if (closedReason is not null)
+        {
+            TempData["Message"] = closedReason;
+            TempData["MessageTone"] = "warning";
+            return RedirectToAction(nameof(HomeController.Index), "Home", null, "menu");
+        }
+
+        if (!string.Equals(model.ReadToEnd, "1", StringComparison.Ordinal))
+        {
+            ModelState.AddModelError(nameof(ConsentViewModel.ReadToEnd),
+                "Onay verebilmek için metni sonuna kadar okumanız gerekir.");
+        }
+
+        if (!model.Accepted)
+        {
+            ModelState.AddModelError(nameof(ConsentViewModel.Accepted),
+                "Devam etmek için KVKK metnini okuyup onaylamanız gerekir.");
+        }
+
+        if (!ModelState.IsValid)
+        {
+            var invalid = await BuildConsentViewModelAsync(draft, cancellationToken);
+            invalid.Accepted = model.Accepted;
+            invalid.ReadToEnd = model.ReadToEnd;
+            return View(invalid);
+        }
+
+        var lines = cart.GetLines();
+
+        if (lines.Count == 0)
+        {
+            drafts.Clear();
+            TempData["Message"] = "Sepetiniz boş.";
+            TempData["MessageTone"] = "info";
+            return RedirectToAction(nameof(HomeController.Index), "Home", null, "menu");
+        }
+
+        var consent = new KvkkConsent(
+            DateTime.UtcNow,
+            KvkkText.Version,
+            HashIpForConsent(HttpContext.Connection.RemoteIpAddress?.ToString()));
+
         CreatedOrder created;
 
         try
         {
             created = await orders.CreateOrderAsync(
                 lines,
-                model.CustomerName,
-                model.CustomerEmail,
-                model.CustomerNote,
-                tableNumber,
-                guestCount,
+                draft.CustomerName,
+                draft.CustomerEmail,
+                draft.CustomerNote,
+                draft.TableNumber,
+                draft.GuestCount,
+                consent,
                 cancellationToken);
         }
         catch (OrderValidationException ex)
         {
-            ModelState.AddModelError(string.Empty, ex.Message);
-            return View(model);
+            var failed = await BuildConsentViewModelAsync(draft, cancellationToken);
+            failed.Error = ex.Message;
+            return View(failed);
         }
 
+        drafts.Clear();
         cart.Clear();
 
         await TrySendVerificationEmailAsync(created.Order, created.PlainCode, cancellationToken);
 
         return RedirectToAction(nameof(Verify), new { orderCode = created.Order.OrderCode });
     }
+
+
 
     [HttpGet]
     public async Task<IActionResult> Verify(string orderCode, CancellationToken cancellationToken)
@@ -522,6 +627,36 @@ public class OrderController(
             """;
 
         return (subject, html, text);
+    }
+
+    private async Task<ConsentViewModel> BuildConsentViewModelAsync(
+        CheckoutDraft draft,
+        CancellationToken cancellationToken) => new()
+    {
+        CustomerName = draft.CustomerName,
+        CustomerEmail = draft.CustomerEmail,
+        CustomerNote = draft.CustomerNote,
+        TableNumber = draft.TableNumber,
+        GuestCount = draft.GuestCount,
+        Cart = await orders.BuildCartViewAsync(cart.GetLines(), cancellationToken),
+        TextVersion = KvkkText.Version,
+        RetentionDays = KvkkText.PersonalDataRetentionDays
+    };
+
+    /// <summary>Onay kanıtı için IP adresini pepper anahtarıyla geri döndürülemez şekilde özetler.</summary>
+    private string HashIpForConsent(string? ipAddress)
+    {
+        var pepper = verificationOptions.Value.Pepper;
+
+        if (string.IsNullOrWhiteSpace(pepper))
+        {
+            pepper = "artidoner-kvkk";
+        }
+
+        var data = Encoding.UTF8.GetBytes(ipAddress ?? "unknown");
+        var key = Encoding.UTF8.GetBytes(pepper);
+
+        return Convert.ToHexString(HMACSHA256.HashData(key, data)).ToLowerInvariant();
     }
 
     private bool IsAjaxRequest() =>

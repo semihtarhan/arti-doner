@@ -75,6 +75,7 @@ Render'da `:` yerine `__` kullanılır.
 | `Verification__ResendCooldownSeconds` | Yeniden gönderme beklemesi (varsayılan 60) |
 | `Verification__MaxResendsPerHour` | Saatlik yeniden gönderme limiti (varsayılan 3) |
 | `Shop__EnforceHours` | Çalışma saatleri dışında siparişi kapat (`true`/`false`) |
+| `Retention__PersonalDataDays` | Kişisel verilerin anonimleştirilme süresi (varsayılan 30 gün) |
 | `Smtp__Host` | SMTP sunucusu; canlıda zorunlu |
 | `Smtp__Port` | Varsayılan 587 |
 | `Smtp__UseStartTls` | `true` / `false` |
@@ -107,15 +108,38 @@ Kroki üzerinden boş bir masa seçer ve 1–4 kişi arasında kişi sayısı be
   (`Shop:EnforceHours` açıkken).
 - Çalışma saatleri: Pazartesi–Cuma 11:00–21:00, Cumartesi–Pazar 11:00–20:00.
 
+## KVKK ve Kişisel Veriler
+
+- Metin: `Models/Kvkk/KvkkText.cs` (sürüm `2026-12-08-v1`). Metin değiştiğinde `Version`
+  artırılmalıdır; onay kayıtları bu sürümle saklanır.
+- Herkese açık sayfa: `/Home/Kvkk` (footer'da bağlantı var).
+- **Zorunlu onay adımı:** Checkout, siparişi oluşturmaz. Bilgiler oturumda taslak olarak
+  tutulur ve kullanıcı `/Order/Consent` sayfasına yönlendirilir. Metnin sonuna gelmeden
+  onay kutusu etkinleşmez (istemci tarafı `IntersectionObserver` + kaydırma kontrolü),
+  sunucu tarafında da `ReadToEnd` ve `Accepted` zorunludur. Onaylanmadan sipariş
+  oluşturulmaz ve doğrulama e-postası gönderilmez.
+- Onay kanıtı `PickupOrders` tablosunda saklanır: `KvkkAcceptedAt`, `KvkkVersion`,
+  `KvkkIpHash` (IP'nin HMAC-SHA256 özeti; ham IP tutulmaz). Esnaf panelinde sipariş
+  kartında "🛡️ KVKK onayı" rozeti olarak görünür.
+- **Saklama süresi (N = 30):** `PersonalDataRetentionService` her 6 saatte bir çalışır.
+  Doğrulanmış siparişlerde 30 gün sonra ad, e-posta ve sipariş notu anonimleştirilir;
+  sipariş, içerik ve tutar istatistik amacıyla kalır. Süre `Retention:PersonalDataDays`
+  ile değiştirilebilir. Anonimleştirilen siparişe `AnonymizedAt` yazılır, işlem tekrar
+  edilmez.
+- Doğrulanmamış siparişler zaten 2 saatte iptal, 24 saatte silinir.
+
 ## Sipariş Akışı
 
 1. Müşteri menüden ürün seçer, içerikleri (patates, domates, turşu, ketçap, mayonez) ekler/çıkarır.
 2. Sepet session'da tutulur; **fiyat her zaman sunucuda DB'den hesaplanır**, istemciden fiyat kabul edilmez.
-3. Checkout'ta ad soyad, e-posta ve sipariş notu alınır; sipariş `PendingVerification` olarak kaydedilir.
-4. 6 haneli kod e-postayla gönderilir; veritabanında HMAC-SHA256 ile hash'lenmiş tutulur.
+3. Checkout'ta ad soyad, e-posta ve sipariş notu alınır. Sipariş henüz oluşturulmaz;
+   bilgiler oturumda taslak olarak tutulur.
+4. KVKK aydınlatma metni baştan sona okunup onaylanır. Onay kaydı (tarih, sürüm, IP özeti)
+   siparişe yazılır ve sipariş `PendingVerification` olarak oluşturulur.
+5. 6 haneli kod e-postayla gönderilir; veritabanında HMAC-SHA256 ile hash'lenmiş tutulur.
    - 10 dakika geçerlilik, 5 yanlış deneme, 60 sn yeniden gönderme beklemesi, saatte en fazla 3 yeniden gönderme.
-5. Kod doğruysa sipariş `Received` olur ve ancak o zaman esnaf paneline düşer.
-6. Müşteri sipariş kodunu ve e-postasını girerek durum takibi yapabilir.
+6. Kod doğruysa sipariş `Received` olur ve ancak o zaman esnaf paneline düşer.
+7. Müşteri sipariş kodunu ve e-postasını girerek durum takibi yapabilir.
 
 ### Geliştirme modunda e-posta
 

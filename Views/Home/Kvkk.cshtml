@@ -1,0 +1,42 @@
+@{
+    ViewData["Title"] = "KVKK Aydınlatma Metni";
+}
+
+<div class="page-head kvkk-head">
+    <span class="eyebrow">Kişisel Veriler</span>
+    <h1>@KvkkText.Title</h1>
+    <p>
+        Sürüm <strong>@KvkkText.Version</strong> ·
+        Veri sorumlusu: <strong>@KvkkText.ControllerName</strong>
+    </p>
+</div>
+
+<article class="panel kvkk-document">
+    @foreach (var part in KvkkText.Sections)
+    {
+        <div class="kvkk-section">
+            <h2>@part.Heading</h2>
+
+            @foreach (var paragraph in part.Paragraphs)
+            {
+                <p>@paragraph</p>
+            }
+
+            @if (part.Bullets is { Count: > 0 })
+            {
+                <ul>
+                    @foreach (var bullet in part.Bullets)
+                    {
+                        <li>@bullet</li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+
+    <p class="kvkk-contact">
+        Veri sorumlusu: <strong>@KvkkText.ControllerName</strong><br />
+        @KvkkText.ControllerAddress<br />
+        Telefon: @KvkkText.ControllerPhone · E-posta: <a href="mailto:@KvkkText.ControllerEmail">@KvkkText.ControllerEmail</a>
+    </p>
+</article>

@@ -155,6 +155,9 @@ namespace ArtiDoner.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
+                    b.Property<DateTime?>("AnonymizedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTime>("CreatedAt")
                         .HasColumnType("timestamp with time zone");
 
@@ -177,6 +180,17 @@ namespace ArtiDoner.Migrations
 
                     b.Property<bool>("IsEmailVerified")
                         .HasColumnType("boolean");
+
+                    b.Property<DateTime?>("KvkkAcceptedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("KvkkIpHash")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
+
+                    b.Property<string>("KvkkVersion")
+                        .HasMaxLength(40)
+                        .HasColumnType("character varying(40)");
 
                     b.Property<string>("OrderCode")
                         .IsRequired()
@@ -208,6 +222,8 @@ namespace ArtiDoner.Migrations
                         .IsUnique();
 
                     b.HasIndex("Status", "CreatedAt");
+
+                    b.HasIndex("IsEmailVerified", "AnonymizedAt", "CreatedAt");
 
                     b.ToTable("PickupOrders", (string)null);
                 });

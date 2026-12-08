@@ -67,6 +67,13 @@ else
                         {
                             <span class="table-badge">🪑 Masa @order.TableNumber · @order.GuestCount kişi</span>
                         }
+                        @if (order.KvkkAcceptedAt is not null)
+                        {
+                            <span class="kvkk-badge"
+                                  title="KVKK onayı: @order.KvkkAcceptedAt.Value.ToLocalTime().ToString("dd.MM.yyyy HH:mm") · Sürüm @order.KvkkVersion">
+                                🛡️ KVKK onayı @order.KvkkAcceptedAt.Value.ToLocalTime().ToString("dd.MM.yyyy")
+                            </span>
+                        }
                     </div>
                     <strong class="order-total">@order.Total.ToString("0.##") ₺</strong>
                 </header>

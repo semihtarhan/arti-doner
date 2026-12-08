@@ -900,3 +900,16 @@ body.admin-body {
   border-bottom: 1px dashed var(--line);
   margin-bottom: 1.2rem;
 }
+
+.kvkk-badge {
+  display: inline-block;
+  margin-top: 0.35rem;
+  margin-left: 0.25rem;
+  padding: 0.2rem 0.55rem;
+  border-radius: 999px;
+  background: #eef4fb;
+  border: 1px solid #cfe0f3;
+  color: #1f4c80;
+  font-size: 0.72rem;
+  font-weight: 800;
+}
