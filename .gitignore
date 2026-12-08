@@ -62,3 +62,6 @@ nunit-*.xml
 
 # Kullanýcýya ait geçici görsel klasörü
 wwwroot/images_test/
+
+# dotnet publish ciktisi
+publish/

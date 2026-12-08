@@ -2121,3 +2121,23 @@ body.confirm-open {
   padding: 0.55rem 1rem;
   font-size: 0.85rem;
 }
+
+/* ---------- Hata sayfası ---------- */
+.panel-centered {
+  text-align: center;
+}
+
+.panel-centered .panel-text {
+  max-width: 420px;
+  margin: 0 auto 1.2rem;
+}
+
+.error-code {
+  font-size: clamp(3rem, 8vw, 4.5rem);
+  font-weight: 900;
+  line-height: 1;
+  color: var(--brand);
+  opacity: 0.18;
+  letter-spacing: -0.04em;
+  margin-bottom: 0.2rem;
+}

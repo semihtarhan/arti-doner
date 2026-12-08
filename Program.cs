@@ -1,9 +1,11 @@
+using System.Text.Encodings.Web;
 using System.Threading.RateLimiting;
 using ArtiDoner.Data;
 using ArtiDoner.Options;
 using ArtiDoner.Security;
 using ArtiDoner.Services;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 
@@ -18,6 +20,8 @@ builder.Services.AddControllersWithViews();
 
 builder.Services.AddDbContext<DonerDbContext>(options => options.UseNpgsql(connectionString));
 
+// ---- Yapılandırma doğrulaması (canlıda eksik ayarla açılmayı engelle) ----
+
 var pepper = builder.Configuration["Verification:Pepper"];
 
 if (string.IsNullOrWhiteSpace(pepper))
@@ -31,6 +35,26 @@ if (string.IsNullOrWhiteSpace(pepper))
     // Geliştirmede kolaylık: geçici anahtar üret (uygulama yeniden başlayınca kodlar geçersiz olur).
     builder.Configuration["Verification:Pepper"] = Convert.ToHexString(
         System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+}
+
+if (!builder.Environment.IsDevelopment())
+{
+    // Esnaf girişi yapılandırılmadıysa panel kilitli kalır; sessizce açmak yerine başlatmayı durdur.
+    var adminEmail = builder.Configuration["Admin:Email"];
+
+    // Boş JSON değeri ("") null değildir; önce hash, boşsa düz şifre kontrol edilir.
+    var adminSecret = builder.Configuration["Admin:PasswordHash"];
+
+    if (string.IsNullOrWhiteSpace(adminSecret))
+    {
+        adminSecret = builder.Configuration["Admin:Password"];
+    }
+
+    if (string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(adminSecret))
+    {
+        throw new InvalidOperationException(
+            "Esnaf girişi yapılandırılmadı. Admin__Email ve Admin__Password (veya Admin__PasswordHash) ortam değişkenlerini tanımlayın.");
+    }
 }
 
 builder.Services.Configure<VerificationOptions>(builder.Configuration.GetSection(VerificationOptions.SectionName));
@@ -122,9 +146,33 @@ builder.Services.AddRateLimiter(options =>
                 Window = TimeSpan.FromMinutes(1),
                 QueueLimit = 0
             }));
+
+    options.AddPolicy("admin-login", context =>
+        RateLimitPartition.GetFixedWindowLimiter(
+            context.Connection.RemoteIpAddress?.ToString() ?? "unknown",
+            _ => new FixedWindowRateLimiterOptions
+            {
+                PermitLimit = 8,
+                Window = TimeSpan.FromMinutes(5),
+                QueueLimit = 0
+            }));
 });
 
 var app = builder.Build();
+
+// Render gibi ters vekillerin arkasında gerçek IP ve şemayı al.
+// Ters vekil olmadan çalıştırılırsa zararsızdır (başlık yoksa etkisizdir).
+var forwardedHeaders = new ForwardedHeadersOptions
+{
+    ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto | ForwardedHeaders.XForwardedHost,
+    ForwardLimit = 2
+};
+
+// Render'in vekil IP'leri sabit değil; gelen başlıklara güvenmek için bilinen ağ listesini temizle.
+forwardedHeaders.KnownIPNetworks.Clear();
+forwardedHeaders.KnownProxies.Clear();
+
+app.UseForwardedHeaders(forwardedHeaders);
 
 if (app.Environment.IsDevelopment() &&
     DateTime.TryParse(
@@ -149,6 +197,36 @@ if (!app.Environment.IsDevelopment())
     app.UseHsts();
 }
 
+app.UseStatusCodePagesWithReExecute("/Home/Error", "?statusCode={0}");
+
+// Basit güvenlik başlıkları
+app.Use(async (context, next) =>
+{
+    var headers = context.Response.Headers;
+
+    headers["X-Content-Type-Options"] = "nosniff";
+    headers["X-Frame-Options"] = "DENY";
+    headers["Referrer-Policy"] = "strict-origin-when-cross-origin";
+    headers["Permissions-Policy"] = "camera=(), microphone=(), geolocation=()";
+
+    if (!app.Environment.IsDevelopment() &&
+        !string.Equals(app.Configuration["Security:DisableCsp"], "true", StringComparison.OrdinalIgnoreCase))
+    {
+        headers["Content-Security-Policy"] =
+            "default-src 'self'; " +
+            "img-src 'self' data:; " +
+            "style-src 'self' 'unsafe-inline'; " +
+            "script-src 'self'; " +
+            "font-src 'self'; " +
+            "connect-src 'self'; " +
+            "frame-ancestors 'none'; " +
+            "base-uri 'self'; " +
+            "form-action 'self'";
+    }
+
+    await next();
+});
+
 app.UseHttpsRedirection();
 app.UseRouting();
 app.UseSession();
@@ -156,11 +234,51 @@ app.UseRateLimiter();
 app.UseAuthentication();
 app.UseAuthorization();
 
-app.MapStaticAssets();
+app.MapGet("/healthz", async (DonerDbContext db, CancellationToken cancellationToken) =>
+{
+    try
+    {
+        return await db.Database.CanConnectAsync(cancellationToken)
+            ? Results.Ok(new { status = "ok" })
+            : Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    }
+    catch
+    {
+        return Results.StatusCode(StatusCodes.Status503ServiceUnavailable);
+    }
+});
 
-app.MapControllerRoute(
+// MapStaticAssets, yayınlanmış (publish) çıktıdaki önceden sıkıştırılmış (.br/.gz)
+// dosyaları kullanır. Publish edilmemiş bir derleme Production modunda çalıştırılırsa
+// bu dosyalar bulunamaz ve tarayıcı boş yanıt alır. Böyle bir durumda klasik
+// statik dosya sunumuna düş.
+var webRoot = app.Environment.WebRootPath ?? Path.Combine(app.Environment.ContentRootPath, "wwwroot");
+var precompressedAssetsPresent = File.Exists(Path.Combine(webRoot, "js", "site.js.br"));
+var useFingerprintedAssets = app.Environment.IsDevelopment() || precompressedAssetsPresent;
+
+if (!useFingerprintedAssets)
+{
+    app.Logger.LogWarning(
+        "Önceden sıkıştırılmış statik dosyalar bulunamadı (publish edilmemiş derleme). " +
+        "Klasik statik dosya sunumu kullanılıyor. Canlıda 'dotnet publish' çıktısını kullanın.");
+}
+
+if (useFingerprintedAssets)
+{
+    app.MapStaticAssets();
+
+    app.MapControllerRoute(
+            name: "default",
+            pattern: "{controller=Home}/{action=Index}/{id?}")
+        .WithStaticAssets();
+}
+else
+{
+    app.UseStaticFiles();
+
+    app.MapControllerRoute(
         name: "default",
-        pattern: "{controller=Home}/{action=Index}/{id?}")
-    .WithStaticAssets();
+        pattern: "{controller=Home}/{action=Index}/{id?}");
+}
 
 app.Run();

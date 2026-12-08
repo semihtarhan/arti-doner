@@ -68,9 +68,13 @@ public class HomeController(DonerDbContext db, CartService cart, ShopStateServic
     }
 
     [ResponseCache(Duration = 0, Location = ResponseCacheLocation.None, NoStore = true)]
-    public IActionResult Error()
+    public IActionResult Error(int? statusCode = null)
     {
-        return View(new Models.ErrorViewModel { RequestId = System.Diagnostics.Activity.Current?.Id ?? HttpContext.TraceIdentifier });
+        return View(new Models.ErrorViewModel
+        {
+            RequestId = System.Diagnostics.Activity.Current?.Id ?? HttpContext.TraceIdentifier,
+            StatusCode = statusCode ?? 500
+        });
     }
 
     private static MenuItemCard ToCard(MenuItem item) => new()

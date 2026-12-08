@@ -8,6 +8,7 @@ using ArtiDoner.Security;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 
 namespace ArtiDoner.Controllers;
@@ -42,6 +43,7 @@ public class AdminController(
     [AllowAnonymous]
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("admin-login")]
     public async Task<IActionResult> Login(AdminLoginViewModel model)
     {
         if (!ModelState.IsValid)

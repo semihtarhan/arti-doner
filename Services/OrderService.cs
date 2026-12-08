@@ -4,7 +4,9 @@ using ArtiDoner.Models.Cart;
 using ArtiDoner.Models.Entities;
 using ArtiDoner.Models.Enums;
 using ArtiDoner.Models.ViewModels;
+using ArtiDoner.Options;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace ArtiDoner.Services;
 
@@ -15,9 +17,12 @@ public sealed record CreatedOrder(PickupOrder Order, string PlainCode);
 public sealed class OrderService(
     DonerDbContext db,
     VerificationCodeService verificationCodes,
+    IOptions<ShopOptions> shopOptions,
     ILogger<OrderService> logger)
 {
     private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+
+    private readonly ShopOptions _shopOptions = shopOptions.Value;
 
     /// <summary>Sepeti veritabanındaki güncel ürün ve içeriklerle eşleştirir; fiyatı sunucuda hesaplar.</summary>
     public async Task<CartView> BuildCartViewAsync(IReadOnlyList<CartLine> lines, CancellationToken cancellationToken = default)
@@ -119,7 +124,8 @@ public sealed class OrderService(
                     $"Kişi sayısı {ShopHours.MinGuests} ile {ShopHours.MaxGuests} arasında olmalıdır.");
             }
 
-            if (!ShopHours.IsReservationAllowedAt(now))
+            // Geliştirme/test modunda saat kuralı uygulanmaz.
+            if (_shopOptions.EnforceHours && !ShopHours.IsReservationAllowedAt(now))
             {
                 throw new OrderValidationException(
                     $"Şu anda masa rezervasyonu alınamıyor. Çalışma saatlerimiz: bugün {ShopHours.TodayHoursText(now)}.");
@@ -163,6 +169,25 @@ public sealed class OrderService(
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellationToken);
 
+        if (tableNumber is not null)
+        {
+            // Aynı masaya eşzamanlı iki isteğin ikisinin de kaydedilmesini engelle:
+            // masa numarasına kilit alıp doluluk kontrolünü işlem içinde tekrarla.
+            var tableLockKey = "table:" + tableNumber.Value;
+
+            await db.Database.ExecuteSqlAsync(
+                $"SELECT pg_advisory_xact_lock(hashtext({tableLockKey}))",
+                cancellationToken);
+
+            var stillOccupied = await GetOccupiedTablesAsync(now, cancellationToken);
+
+            if (stillOccupied.Contains(tableNumber.Value))
+            {
+                throw new OrderValidationException(
+                    $"{tableNumber}. masa şu anda dolu. Lütfen krokiden başka bir masa seçin.");
+            }
+        }
+
         db.PickupOrders.Add(order);
         await db.SaveChangesAsync(cancellationToken);
 
@@ -179,7 +204,11 @@ public sealed class OrderService(
         return new CreatedOrder(order, code);
     }
 
-    /// <summary>Bugün aktif olarak bir masaya oturan (doğrulanmış) siparişlerin masa numaraları.</summary>
+    /// <summary>
+    /// Dolu masa numaraları:
+    /// 1) bugün doğrulanmış ve aktif (Alındı / Hazırlanıyor / Hazır) siparişler,
+    /// 2) şu an doğrulama bekleyen taze siparişler (masa, doğrulama süresince tutulur).
+    /// </summary>
     public async Task<IReadOnlyList<int>> GetOccupiedTablesAsync(
         DateTime utcNow,
         CancellationToken cancellationToken = default)
@@ -195,15 +224,20 @@ public sealed class OrderService(
             DateTime.SpecifyKind(localEnd, DateTimeKind.Unspecified),
             ShopHours.TimeZone);
 
+        // Doğrulama kodu 10 dakika geçerli; terk edilen sepetler masayı 15 dakika tutar.
+        var pendingSince = utcNow.AddMinutes(-15);
+
         return await db.PickupOrders
             .AsNoTracking()
             .Where(x => x.TableNumber != null
-                        && x.IsEmailVerified
-                        && x.CreatedAt >= startUtc
-                        && x.CreatedAt < endUtc
-                        && (x.Status == OrderStatus.Received
-                            || x.Status == OrderStatus.Preparing
-                            || x.Status == OrderStatus.ReadyForPickup))
+                        && ((x.IsEmailVerified
+                             && x.CreatedAt >= startUtc
+                             && x.CreatedAt < endUtc
+                             && (x.Status == OrderStatus.Received
+                                 || x.Status == OrderStatus.Preparing
+                                 || x.Status == OrderStatus.ReadyForPickup))
+                            || (x.Status == OrderStatus.PendingVerification
+                                && x.CreatedAt >= pendingSince)))
             .Select(x => x.TableNumber!.Value)
             .Distinct()
             .ToListAsync(cancellationToken);

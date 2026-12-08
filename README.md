@@ -6,7 +6,7 @@ Artı Döner için ASP.NET Core MVC tabanlı, Gel-Al sipariş akışına sahip w
 
 - .NET 10 / ASP.NET Core MVC (Razor Views)
 - PostgreSQL 17 + Entity Framework Core 10 (Npgsql)
-- Cookie Authentication (esnaf paneli — Faz 3)
+- Cookie Authentication (esnaf paneli)
 - Bootstrap 5, mobil öncelikli sıcak esnaf teması
 - MailKit (SMTP) + geliştirme için konsol e-posta göndericisi
 - Docker + Render (yayın)
@@ -47,10 +47,6 @@ Esnaf paneli: http://localhost:5006/Admin — şifre düz metin olarak saklanmaz
 uygulama açılışta `PasswordHasher` ile hash'ler. İsterseniz doğrudan
 `Admin:PasswordHash` (Base64 PasswordHasher çıktısı) da verebilirsiniz.
 
-> `Verification:Pepper`, 6 haneli doğrulama kodlarının HMAC anahtarıdır. Repoya yazılmaz.
-> Geliştirmede boş bırakılırsa geçici bir anahtar üretilir ve uygulama yeniden başlayınca
-> eski kodlar geçersiz olur. Canlıda zorunludur.
-
 ### 3. Veritabanı ve çalıştırma
 
 ```powershell
@@ -78,35 +74,38 @@ Render'da `:` yerine `__` kullanılır.
 | `Verification__MaxAttempts` | Maksimum yanlış deneme (varsayılan 5) |
 | `Verification__ResendCooldownSeconds` | Yeniden gönderme beklemesi (varsayılan 60) |
 | `Verification__MaxResendsPerHour` | Saatlik yeniden gönderme limiti (varsayılan 3) |
-| `Smtp__Host` | SMTP sunucusu; boşsa sadece Development'ta konsola yazar |
+| `Shop__EnforceHours` | Çalışma saatleri dışında siparişi kapat (`true`/`false`) |
+| `Smtp__Host` | SMTP sunucusu; canlıda zorunlu |
 | `Smtp__Port` | Varsayılan 587 |
 | `Smtp__UseStartTls` | `true` / `false` |
 | `Smtp__User`, `Smtp__Password` | SMTP kimlik bilgileri |
 | `Smtp__FromAddress`, `Smtp__FromName` | Gönderici adresi ve adı |
 
-## Masa Rezervasyonu
+Canlıda eksik `Verification__Pepper`, `Admin__Email/Password` veya `Smtp__Host`
+varsa uygulama **bilinçli olarak açılmaz** ve log'da nedenini yazar.
 
-Müşteri, sipariş verirken isteğe bağlı olarak "masada servis" seçebilir.
-Kroki üzerinden boş bir masa seçer ve kişi sayısını belirtir.
-
-- Masalar: 11 masa (kroki: `wwwroot/images/kroki.svg`, koordinatlar `Models/DiningTables.cs`).
-- Dolu masa: aynı gün içinde doğrulanmış ve `Alındı / Hazırlanıyor / Gel-Al'a Hazır`
-  durumundaki siparişin masası; seçilemez.
-- Rezervasyon yalnızca çalışma saatlerinde ve kapanıştan 30 dakika öncesine kadar alınır.
-- Çalışma saatleri: Pazartesi–Cuma 11:00–21:00, Cumartesi–Pazar 11:00–20:00.
-- Kurallar `Models/ShopHours.cs` içinde; sunucu tarafında tekrar doğrulanır.
-
-## Çalışma Saatleri Dışında Sipariş
-
-Döner tükendiyse **veya** çalışma saatleri dışındaysa sipariş alımı kapatılır:
-ana sayfada uyarı görünür, "Sepete Ekle" düğmeleri devre dışı kalır ve checkout'a girilemez.
+## Çalışma Saatleri ve Sipariş Kapanışı
 
 | Ortam | Davranış | Ayar |
 |---|---|---|
 | Canlı | Saatler uygulanır | `Shop:EnforceHours` = `true` (`appsettings.json`) |
-| Geliştirme | Saatler **uygulanmaz** (test kolaylığı) | `Shop:EnforceHours` = `false` (`appsettings.Development.json`) |
+| Geliştirme | Saatler uygulanmaz (test kolaylığı) | `Shop:EnforceHours` = `false` (`appsettings.Development.json`) |
 
-Canlıda `Shop__EnforceHours` ortam değişkeniyle de yönetilebilir.
+Döner "Tükendi" ise veya saat dışındaysa sipariş alımı kapatılır: ana sayfada neden yazan
+uyarı görünür, "Sepete Ekle" pasifleşir ve checkout'a girilemez.
+
+## Masa Rezervasyonu
+
+Müşteri, sipariş verirken isteğe bağlı olarak "masada servis" seçebilir.
+Kroki üzerinden boş bir masa seçer ve 1–4 kişi arasında kişi sayısı belirtir.
+
+- Masalar: 11 masa (kroki: `wwwroot/images/kroki.svg`, koordinatlar `Models/DiningTables.cs`).
+- Dolu masa: bugün doğrulanmış aktif siparişler **ve** doğrulama bekleyen taze siparişler.
+  Masa, doğrulama süresince tutulur; terk edilen sepetler 15 dakika sonra masayı bırakır.
+- Aynı masaya eşzamanlı iki sipariş, PostgreSQL advisory lock ile engellenir.
+- Rezervasyon yalnızca çalışma saatlerinde ve kapanıştan 30 dakika öncesine kadar alınır
+  (`Shop:EnforceHours` açıkken).
+- Çalışma saatleri: Pazartesi–Cuma 11:00–21:00, Cumartesi–Pazar 11:00–20:00.
 
 ## Sipariş Akışı
 
@@ -123,6 +122,39 @@ Canlıda `Shop__EnforceHours` ortam değişkeniyle de yönetilebilir.
 `Smtp:Host` boşken e-posta konsola yazılır ve doğrulama ekranında **"Geliştirme modu · test kodu"**
 kutusunda gösterilir. Canlıda bu kutu görünmez; SMTP zorunludur.
 
+## Güvenlik Özeti
+
+- Tüm POST uçlarında `[ValidateAntiForgeryToken]`.
+- Hız sınırları (IP başına): sipariş uçları 30/dk, kod doğrulama 12/dk, esnaf girişi 8/5dk.
+- Esnaf şifresi düz metin saklanmaz (`PasswordHasher`); ayrı cookie şeması, HttpOnly, 8 saat.
+- 6 haneli kodlar HMAC-SHA256 + gizli pepper ile hash'lenir; sabit zamanlı karşılaştırma.
+- Doğrulanmamış siparişler panele düşmez; 2 saat sonra iptal, 24 saat sonra silinir.
+- Güvenlik başlıkları: `X-Content-Type-Options`, `X-Frame-Options`, `Referrer-Policy`,
+  `Permissions-Policy` ve canlıda `Content-Security-Policy`.
+- E-posta şablonlarında kullanıcı metinleri HTML olarak kaçırılır.
+- Ters vekil (Render) arkasında `ForwardedHeaders` ile gerçek IP/şema kullanılır.
+  Bu sayede hız sınırları kullanıcı bazında çalışır ve cookie'ler HTTPS'te `Secure` olur.
+
+## Canlıya Çıkış Kontrol Listesi
+
+1. **Publish çıktısı kullanın:** `dotnet publish -c Release -o publish`
+   ve `publish/arti-doner.dll` çalıştırın. `dotnet run --environment Production`
+   publish edilmemiş derlemede statik dosyaları boş döndürebilir; bu durumda uygulama
+   otomatik olarak klasik statik dosya sunumuna düşer ve uyarı loglar.
+2. **ASPNETCORE_ENVIRONMENT=Production** ayarlayın (Render varsayılanı).
+3. Yukarıdaki ortam değişkenlerini tanımlayın. Render PostgreSQL bağlantı dizesi
+   `postgres://...` biçiminde gelir; Npgsql için dönüştürün:
+   `Host=...;Port=5432;Database=...;Username=...;Password=...;SSL Mode=Require;Trust Server Certificate=true`
+4. **Sağlık kontrolü:** `GET /healthz` → `{"status":"ok"}` (DB bağlantısını da kontrol eder).
+5. Migration'lar uygulama açılışında otomatik uygulanır. Aynı anda birden fazla örnek
+   çalıştırmayın (tek instance).
+6. Data Protection anahtarları diske yazılmaz; her yeniden başlatmada esnaf oturumları ve
+   sepetler sıfırlanır. Kalıcı oturum gerekiyorsa anahtarları veritabanına taşıyın.
+7. `Security__DisableCsp=true` yalnızca acil durum içindir; CSP'yi kapatmadan sorunu çözün.
+8. `Smtp__FromAddress` gerçek alan adınıza ait olmalı; SMTP sağlayıcısı SPF/DKIM doğrulaması ister.
+9. CSS/JS değişikliklerinden sonra `dotnet publish` yeniden çalıştırılmalıdır
+   (statik dosya parmak izleri publish anında üretilir).
+
 ## Klasör Yapısı
 
 ```
@@ -130,14 +162,16 @@ Data/                  DonerDbContext, SeedData, DesignTimeDbContextFactory
 Migrations/            EF Core migration'ları
 Models/Entities/       ShopStatus, MenuItem, Ingredient, PickupOrder...
 Models/Enums/          DonerStatus, CrowdStatus, OrderStatus, OrderType
-Models/ViewModels/     Ana sayfa, sepet, checkout, doğrulama, takip
+Models/ViewModels/     Ana sayfa, sepet, checkout, doğrulama, takip, admin
 Models/Cart/           Session sepet modeli
-Options/               VerificationOptions, SmtpOptions
-Services/              CartService, OrderService, VerificationCodeService,
-                       EmailSender'lar, bekleyen sipariş temizliği
+Models/                ShopHours, DiningTables, MenuCategories
+Options/               Verification, Smtp, Admin, Shop ayarları
 Security/              AdminAuth, AdminAuthService (PasswordHasher)
+Services/              CartService, OrderService, ShopStateService,
+                       VerificationCodeService, EmailSender'lar, temizlik servisi
 Controllers/           Home, Order, Admin
 Views/                 Home, Order, Admin, Shared
+wwwroot/               css, js, images, sounds, lib
 ```
 
 ## Yol Haritası

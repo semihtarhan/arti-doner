@@ -1,3 +1,4 @@
+using System.Text.Encodings.Web;
 using ArtiDoner.Data;
 using ArtiDoner.Models;
 using ArtiDoner.Models.Enums;
@@ -283,6 +284,7 @@ public class OrderController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("verify-code")]
     public async Task<IActionResult> Verify(VerifyViewModel model, CancellationToken cancellationToken)
     {
         var order = await orders.GetByCodeAsync(model.OrderCode, cancellationToken);
@@ -319,6 +321,7 @@ public class OrderController(
 
     [HttpPost]
     [ValidateAntiForgeryToken]
+    [EnableRateLimiting("verify-code")]
     public async Task<IActionResult> Resend(string orderCode, CancellationToken cancellationToken)
     {
         var order = await orders.GetByCodeAsync(orderCode, cancellationToken);
@@ -470,6 +473,11 @@ public class OrderController(
     {
         var subject = $"Artı Döner sipariş doğrulama kodunuz: {code}";
 
+        // Kullanıcıdan gelen metinler e-postaya HTML olarak gömülüyor; kaçış yapılmazsa
+        // isim/ürün adı üzerinden e-posta içeriği bozulabilir.
+        var safeName = HtmlEncoder.Default.Encode(order.CustomerName);
+        var safeOrderCode = HtmlEncoder.Default.Encode(order.OrderCode);
+
         var itemLines = string.Join(
             Environment.NewLine,
             order.Items.Select(x => $"- {x.Quantity} x {x.MenuItemNameSnapshot} ({x.LineTotal:0.##} TL)"));
@@ -491,7 +499,7 @@ public class OrderController(
             """;
 
         var rows = string.Join("", order.Items.Select(x =>
-            $"<tr><td style=\"padding:6px 0;\">{x.Quantity} x {x.MenuItemNameSnapshot}</td>" +
+            $"<tr><td style=\"padding:6px 0;\">{x.Quantity} x {HtmlEncoder.Default.Encode(x.MenuItemNameSnapshot)}</td>" +
             $"<td style=\"padding:6px 0;text-align:right;\">{x.LineTotal:0.##} TL</td></tr>"));
 
         var html = $"""
@@ -499,10 +507,10 @@ public class OrderController(
               <div style="max-width:520px;margin:0 auto;background:#ffffff;border-radius:16px;padding:28px;border:1px solid #f0dfc8;">
                 <h1 style="margin:0 0 4px;font-size:22px;color:#a11d1d;">Artı Döner</h1>
                 <p style="margin:0 0 20px;color:#7b5b45;">Gel-Al sipariş doğrulaması</p>
-                <p>Merhaba <strong>{order.CustomerName}</strong>,</p>
+                <p>Merhaba <strong>{safeName}</strong>,</p>
                 <p>Siparişinizi doğrulamak için aşağıdaki 6 haneli kodu girin:</p>
                 <div style="font-size:34px;letter-spacing:10px;font-weight:700;text-align:center;background:#fdf3e4;border-radius:12px;padding:16px;margin:20px 0;color:#5c3a21;">{code}</div>
-                <p style="color:#7b5b45;">Kod 10 dakika geçerlidir. Sipariş kodu: <strong>{order.OrderCode}</strong></p>
+                <p style="color:#7b5b45;">Kod 10 dakika geçerlidir. Sipariş kodu: <strong>{safeOrderCode}</strong></p>
                 <table style="width:100%;border-collapse:collapse;margin-top:18px;border-top:1px solid #f0dfc8;">
                   {rows}
                   <tr><td style="padding:10px 0 0;font-weight:700;">Toplam</td><td style="padding:10px 0 0;text-align:right;font-weight:700;">{order.TotalPrice:0.##} TL</td></tr>
