@@ -679,6 +679,7 @@ public class OrderController(
         model.OccupiedTables = await orders.GetOccupiedTablesAsync(now, cancellationToken);
         model.ReservationAllowed = state.ReservationsAllowed;
         model.IsOpenNow = state.IsOpenNow;
+        model.HoursEnforced = state.HoursEnforced;
         model.TodayHours = ShopHours.TodayHoursText(now);
     }
 

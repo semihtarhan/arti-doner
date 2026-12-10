@@ -1813,8 +1813,19 @@ body > .container {
   align-items: start;
 }
 
+.table-map-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.5rem;
+  max-width: 320px;
+  justify-self: center;
+  min-width: 0;
+}
+
 .table-map {
-  position: relative;
+  /* Kaydırma penceresi: yalnızca görünür alanı sınırlar. */
+  width: 100%;
   border-radius: 14px;
   overflow-x: hidden;
   overflow-y: auto;
@@ -1822,9 +1833,15 @@ body > .container {
   border: 1px solid var(--line);
   background: #fff;
   line-height: 0;
-  max-width: 300px;
-  justify-self: center;
   scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+
+.table-map-inner {
+  /* Butonların yüzde konumları görselin tamamına göre hesaplanır. */
+  position: relative;
+  width: 100%;
+  line-height: 0;
 }
 
 .table-map-image {
@@ -1875,18 +1892,14 @@ body > .container {
 }
 
 .table-map-legend {
-  position: sticky;
-  left: 0.5rem;
-  bottom: 0.5rem;
-  width: fit-content;
-  margin: -2.2rem 0 0.5rem 0.5rem;
   display: flex;
-  gap: 0.6rem;
+  gap: 0.7rem;
   flex-wrap: wrap;
-  background: rgba(255, 255, 255, 0.92);
+  justify-content: center;
+  background: #fffaf1;
   border: 1px solid var(--line);
   border-radius: 999px;
-  padding: 0.25rem 0.6rem;
+  padding: 0.3rem 0.75rem;
   font-size: 0.68rem;
   color: var(--muted);
   line-height: 1.4;

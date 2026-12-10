@@ -41,6 +41,9 @@ public sealed class CheckoutViewModel
 
     public bool IsOpenNow { get; set; }
 
+    /// <summary>Test/geliştirme ortamında saat kuralı kapalıysa başlıkta "kapalıyız" yazılmaz.</summary>
+    public bool HoursEnforced { get; set; } = true;
+
     public IReadOnlyList<DiningTable> Tables => DiningTables.All;
 
     public IReadOnlyList<(string Day, string Hours)> WeeklyHours => ShopHours.WeeklyHours();

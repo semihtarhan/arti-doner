@@ -55,7 +55,14 @@
                     <span class="hours-dot @(Model.IsOpenNow ? "is-open" : "is-closed")"></span>
                     <span>
                         Bugün: <strong>@Model.TodayHours</strong>
-                        · @(Model.IsOpenNow ? "Şu anda açığız" : "Şu anda kapalıyız")
+                        @if (!Model.HoursEnforced)
+                        {
+                            <span class="hours-test-note">· Saat sınırı bu ortamda uygulanmıyor</span>
+                        }
+                        else
+                        {
+                            <span>· @(Model.IsOpenNow ? "Şu anda açığız" : "Şu anda kapalıyız")</span>
+                        }
                     </span>
                 </div>
 
@@ -67,23 +74,28 @@
                 }
 
                 <div class="reservation-panel" id="reservation-panel" hidden="@(!Model.WantsTable)">
-                    <div class="table-map" id="table-map">
-                        <img src="~/images/kroki.svg" alt="Dükkan masa krokisi" class="table-map-image" />
+                    <div class="table-map-wrap">
+                        <div class="table-map" id="table-map">
+                            @* Butonlar görselin tam boyutuna bağlı olmalı; kaydırma kutusuna bağlanırsa kayar. *@
+                            <div class="table-map-inner">
+                                <img src="~/images/kroki.svg" alt="Dükkan masa krokisi" class="table-map-image" />
 
-                        @foreach (var table in Model.Tables)
-                        {
-                            var occupied = Model.OccupiedTables.Contains(table.Number);
-                            var selected = Model.TableNumber == table.Number;
-                            <button type="button"
-                                    class="table-spot @(occupied ? "is-occupied" : "") @(selected ? "is-selected" : "")"
-                                    style="left:@table.XPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)%; top:@table.YPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)%;"
-                                    data-table="@table.Number"
-                                    data-occupied="@(occupied ? "true" : "false")"
-                                    title="@(occupied ? $"Masa {table.Number} dolu" : $"Masa {table.Number}")"
-                                    disabled="@(occupied ? "disabled" : null)">
-                                <span>@table.Number</span>
-                            </button>
-                        }
+                                @foreach (var table in Model.Tables)
+                                {
+                                    var occupied = Model.OccupiedTables.Contains(table.Number);
+                                    var selected = Model.TableNumber == table.Number;
+                                    <button type="button"
+                                            class="table-spot @(occupied ? "is-occupied" : "") @(selected ? "is-selected" : "")"
+                                            style="left:@table.XPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)%; top:@table.YPercent.ToString(System.Globalization.CultureInfo.InvariantCulture)%;"
+                                            data-table="@table.Number"
+                                            data-occupied="@(occupied ? "true" : "false")"
+                                            title="@(occupied ? $"Masa {table.Number} dolu" : $"Masa {table.Number}")"
+                                            disabled="@(occupied ? "disabled" : null)">
+                                        <span>@table.Number</span>
+                                    </button>
+                                }
+                            </div>
+                        </div>
 
                         <div class="table-map-legend">
                             <span><i class="legend-dot free"></i> Boş</span>
