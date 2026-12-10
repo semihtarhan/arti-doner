@@ -59,6 +59,12 @@ public class HomeController(DonerDbContext db, CartService cart, ShopStateServic
             DonerStatusTone = state.DonerStatus.Tone(),
             CrowdStatusText = state.CrowdStatus.GetDescription(),
             CrowdStatusTone = state.CrowdStatus.Tone(),
+            CrowdStatusImage = state.CrowdStatus switch
+            {
+                CrowdStatus.OrtaYogun => "crowd-orta.svg",
+                CrowdStatus.CokYogun => "crowd-cok.svg",
+                _ => "crowd-sakin.svg"
+            },
             StatusUpdatedAt = state.UpdatedAt,
             Categories = categories,
             CartCount = cart.Count

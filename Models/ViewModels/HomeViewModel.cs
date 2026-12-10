@@ -49,6 +49,9 @@ public sealed class HomeViewModel
 
     public string CrowdStatusTone { get; init; } = "success";
 
+    /// <summary>Yoğunluk görseli: sakin 2, orta 4, çok yoğun 6 silüet.</summary>
+    public string CrowdStatusImage { get; init; } = "crowd-sakin.svg";
+
     public DateTime StatusUpdatedAt { get; init; }
 
     public IReadOnlyList<(string Category, IReadOnlyList<MenuItemCard> Items)> Categories { get; init; } = [];

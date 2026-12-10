@@ -46,7 +46,9 @@
                 </div>
             </div>
             <div class="hero-status-card tone-@Model.CrowdStatusTone">
-                <span class="hero-status-media hero-status-emoji" aria-hidden="true">👥</span>
+                <img src="~/images/@Model.CrowdStatusImage"
+                     alt="Yoğunluk durumu: @Model.CrowdStatusText"
+                     class="hero-status-media" />
                 <div class="hero-status-copy">
                     <small>Yoğunluk</small>
                     <strong>@Model.CrowdStatusText</strong>

@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 560 800" role="img" aria-label="Sakin: 2 kişi">
+  <defs>
+    <linearGradient id="bgSakin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#f2fbf5" />
+      <stop offset="1" stop-color="#dff3e7" />
+    </linearGradient>
+    <radialGradient id="glowSakin" cx="0.5" cy="0.45" r="0.6">
+      <stop offset="0" stop-color="#8fd9b0" stop-opacity=".55" />
+      <stop offset="1" stop-color="#8fd9b0" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="figSakin" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2f9e63" />
+      <stop offset="1" stop-color="#237a4c" />
+    </linearGradient>
+    <linearGradient id="figSakinSoft" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4fb583" stop-opacity=".55" />
+      <stop offset="1" stop-color="#3a9c6c" stop-opacity=".45" />
+    </linearGradient>
+  </defs>
+
+  <rect width="560" height="800" rx="28" fill="url(#bgSakin)" />
+  <circle cx="430" cy="170" r="230" fill="url(#glowSakin)" />
+  <circle cx="120" cy="700" r="150" fill="#c9ecd9" opacity=".5" />
+  <ellipse cx="280" cy="676" rx="210" ry="34" fill="#2f9e63" opacity=".12" />
+
+  <!-- back person -->
+  <g transform="translate(196 664) scale(1.62)" fill="url(#figSakinSoft)">
+    <circle cx="0" cy="-196" r="34" />
+    <rect x="-46" y="-152" width="92" height="112" rx="34" />
+    <rect x="-40" y="-56" width="34" height="56" rx="16" />
+    <rect x="6" y="-56" width="34" height="56" rx="16" />
+  </g>
+
+  <!-- front person -->
+  <g transform="translate(348 686) scale(1.9)" fill="url(#figSakin)">
+    <circle cx="0" cy="-196" r="34" />
+    <rect x="-46" y="-152" width="92" height="112" rx="34" />
+    <rect x="-40" y="-56" width="34" height="56" rx="16" />
+    <rect x="6" y="-56" width="34" height="56" rx="16" />
+  </g>
+
+  <g fill="#237a4c" opacity=".8">
+    <rect x="452" y="620" width="26" height="56" rx="13" />
+    <rect x="484" y="648" width="26" height="28" rx="13" />
+  </g>
+</svg>
