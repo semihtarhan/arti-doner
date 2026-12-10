@@ -95,6 +95,10 @@ varsa uygulama **bilinçli olarak açılmaz** ve log'da nedenini yazar.
 Döner "Tükendi" ise veya saat dışındaysa sipariş alımı kapatılır: ana sayfada neden yazan
 uyarı görünür, "Sepete Ekle" pasifleşir ve checkout'a girilemez.
 
+`Shop:EnforceHours` = `false` iken saat kuralı **hiç uygulanmaz**: siparişler her saatte
+açıktır ve masa rezervasyonu da saat sınırı olmadan alınır. Bu ayar geliştirme/test
+ortamında varsayılan olarak kapalıdır (`appsettings.Development.json`).
+
 ## Masa Rezervasyonu
 
 Müşteri, sipariş verirken isteğe bağlı olarak "masada servis" seçebilir.

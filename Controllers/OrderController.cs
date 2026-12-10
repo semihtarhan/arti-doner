@@ -224,10 +224,10 @@ public class OrderController(
                 ModelState.AddModelError(nameof(model.GuestCount), "Kişi sayısını seçin.");
             }
 
-            if (!ShopHours.IsReservationAllowedAt(ShopHours.UtcNow))
+            if (!model.ReservationAllowed)
             {
                 ModelState.AddModelError(string.Empty,
-                    $"Şu anda masa rezervasyonu alınamıyor. Bugünkü çalışma saatlerimiz {ShopHours.TodayHoursText(ShopHours.UtcNow)}.");
+                    $"Şu anda masa rezervasyonu alınamıyor. Bugünkü çalışma saatlerimiz {model.TodayHours}.");
             }
 
             if (ModelState.IsValid)
@@ -673,11 +673,12 @@ public class OrderController(
     private async Task PopulateCheckoutMetaAsync(CheckoutViewModel model, CancellationToken cancellationToken)
     {
         var now = ShopHours.UtcNow;
+        var state = await shopState.GetAsync(cancellationToken);
 
         model.Cart = await orders.BuildCartViewAsync(cart.GetLines(), cancellationToken);
         model.OccupiedTables = await orders.GetOccupiedTablesAsync(now, cancellationToken);
-        model.ReservationAllowed = ShopHours.IsReservationAllowedAt(now);
-        model.IsOpenNow = ShopHours.IsOpenAt(now);
+        model.ReservationAllowed = state.ReservationsAllowed;
+        model.IsOpenNow = state.IsOpenNow;
         model.TodayHours = ShopHours.TodayHoursText(now);
     }
 

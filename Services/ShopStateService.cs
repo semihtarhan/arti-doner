@@ -12,7 +12,9 @@ public sealed record ShopState(
     CrowdStatus CrowdStatus,
     DateTime UpdatedAt,
     bool IsOpenNow,
-    string? ClosedReason)
+    string? ClosedReason,
+    bool ReservationsAllowed,
+    bool HoursEnforced)
 {
     public bool OrdersClosed => ClosedReason is not null;
 
@@ -43,6 +45,9 @@ public sealed class ShopStateService(
         var now = ShopHours.UtcNow;
         var isOpenNow = ShopHours.IsOpenAt(now);
 
+        // Test/geliştirme ortamında saat kuralı kapalıysa rezervasyon da serbesttir.
+        var reservationsAllowed = !_options.EnforceHours || ShopHours.IsReservationAllowedAt(now);
+
         string? closedReason = null;
 
         if (doner == DonerStatus.Tukendi)
@@ -54,6 +59,13 @@ public sealed class ShopStateService(
             closedReason = $"Çalışma saatlerimiz dışındayız. Bugün: {ShopHours.TodayHoursText(now)}.";
         }
 
-        return new ShopState(doner, crowd, updatedAt, isOpenNow, closedReason);
+        return new ShopState(
+            doner,
+            crowd,
+            updatedAt,
+            isOpenNow,
+            closedReason,
+            reservationsAllowed,
+            _options.EnforceHours);
     }
 }
