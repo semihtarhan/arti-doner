@@ -65,3 +65,11 @@ wwwroot/images_test/
 
 # dotnet publish ciktisi
 publish/
+
+# Gizli dosyalar (asla commit edilmemeli)
+.env.*
+appsettings.Local.json
+secrets.json
+*.pfx
+*.p12
+

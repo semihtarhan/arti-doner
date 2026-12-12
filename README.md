@@ -18,11 +18,17 @@ Artı Döner için ASP.NET Core MVC tabanlı, Gel-Al sipariş akışına sahip w
 Makinede çalışan yerel PostgreSQL 5432 portunu kullandığı için proje veritabanı **5433** portunda çalışır:
 
 ```powershell
+# Şifreyi kendiniz belirleyin ve bu dosyaya yazmayın; aynı değeri user-secrets'a girin.
+$dbPassword = "guclu-bir-sifre"
+
 docker run --name arti-doner-db `
-  -e POSTGRES_PASSWORD=<GUCLU_SIFRE> `
+  -e POSTGRES_PASSWORD=$dbPassword `
   -e POSTGRES_DB=arti_doner `
   -p 5433:5432 -d postgres:17
 ```
+
+> Bu depoda hiçbir şifre, API anahtarı veya bağlantı dizesi tutulmaz.
+> Tüm gizli değerler `dotnet user-secrets` (yerel) veya ortam değişkeni (canlı) ile verilir.
 
 Sonraki açılışlarda:
 
@@ -34,7 +40,7 @@ docker start arti-doner-db
 
 ```powershell
 dotnet user-secrets set "ConnectionStrings:DefaultConnection" `
-  "Host=localhost;Port=5433;Database=arti_doner;Username=postgres;Password=<GUCLU_SIFRE>"
+  "Host=localhost;Port=5433;Database=arti_doner;Username=postgres;Password=guclu-bir-sifre"
 
 dotnet user-secrets set "Verification:Pepper" "<en az 32 karakterlik rastgele değer>"
 
