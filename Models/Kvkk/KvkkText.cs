@@ -1,19 +1,21 @@
 namespace ArtiDoner.Models.Kvkk;
 
+using ArtiDoner.Models;
+
 /// <summary>KVKK aydınlatma metni ve sipariş onayı ile ilgili sabitler.</summary>
 public static class KvkkText
 {
     /// <summary>Metin değiştiğinde bu sürüm artırılmalı; onay kayıtları bu değerle saklanır.</summary>
     public const string Version = "2026-12-08-v1";
 
-    public const string ControllerName = "Artı Döner";
+    // Dükkan bilgileri tek kaynaktan (ShopInfo) gelir; footer ile tutarlı kalır.
+    public const string ControllerName = ShopInfo.Name;
 
-    public const string ControllerAddress =
-        "Kayabaşı, Rabia Cd. Kayaşehir Merkez AVM İç Kapı No:34, 34494 Başakşehir/İstanbul";
+    public const string ControllerAddress = ShopInfo.Address;
 
-    public const string ControllerPhone = "0538 355 49 07";
+    public const string ControllerPhone = ShopInfo.PhoneDisplay;
 
-    public const string ControllerEmail = "yunusyildirim57@hotmail.com";
+    public const string ControllerEmail = ShopInfo.Email;
 
     public const int PersonalDataRetentionDays = 30;
 

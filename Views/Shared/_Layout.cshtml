@@ -67,10 +67,27 @@
 
     <footer class="site-footer">
         <div class="container site-footer-inner">
-            <div>
-                <strong>Artı Döner</strong>
+            <div class="footer-brand">
+                <strong>@ShopInfo.Name</strong>
                 <p class="footer-hours">Pazartesi–Cuma 11:00–21:00 · Cumartesi–Pazar 11:00–20:00</p>
             </div>
+
+            <address class="footer-address">
+                <span class="footer-address-label">Adres</span>
+                <p>@ShopInfo.Address</p>
+
+                <div class="footer-contact-links">
+                    <a class="footer-map-link"
+                       href="@ShopInfo.MapUrl"
+                       target="_blank" rel="noopener noreferrer">
+                        <span aria-hidden="true">📍</span> Haritada görüntüle
+                    </a>
+                    <a href="tel:@ShopInfo.PhoneHref">
+                        <span aria-hidden="true">📞</span> @ShopInfo.PhoneDisplay
+                    </a>
+                </div>
+            </address>
+
             <div class="footer-links">
                 <a asp-controller="Home" asp-action="Index">Menü</a>
                 <a asp-controller="Order" asp-action="Track">Sipariş Takip</a>
@@ -79,7 +96,7 @@
             </div>
         </div>
         <div class="container footer-legal">
-            &copy; @DateTime.Now.Year Artı Döner. Tüm hakları saklıdır.
+            &copy; @DateTime.Now.Year @ShopInfo.Name. Tüm hakları saklıdır.
         </div>
     </footer>
 
