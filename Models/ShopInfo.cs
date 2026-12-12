@@ -13,8 +13,6 @@ public static class ShopInfo
 
     public const string PhoneDisplay = "0538 355 49 07";
 
-    public const string PhoneHref = "+905383554907";
-
     public const string Email = "yunusyildirim57@hotmail.com";
 
     /// <summary>Adrese göre Google Haritalar araması açar.</summary>
