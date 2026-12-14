@@ -169,16 +169,81 @@ kutusunda gösterilir. Canlıda bu kutu görünmez; SMTP zorunludur.
 - Ters vekil (Render) arkasında `ForwardedHeaders` ile gerçek IP/şema kullanılır.
   Bu sayede hız sınırları kullanıcı bazında çalışır ve cookie'ler HTTPS'te `Secure` olur.
 
+## Docker ile Çalıştırma
+
+### Yerel
+
+```powershell
+docker build -t arti-doner .
+docker run --rm -p 8080:8080 `
+  -e PORT=8080 `
+  -e ConnectionStrings__DefaultConnection="Host=host.docker.internal;Port=5433;Database=arti_doner;Username=postgres;Password=<sifre>" `
+  -e Verification__Pepper="<en az 32 karakterlik rastgele deger>" `
+  -e Admin__Email="esnaf@artidoner.local" `
+  -e Admin__Password="<guclu sifre>" `
+  -e Smtp__Host="smtp.example.com" `
+  -e Smtp__FromAddress="no-reply@example.com" `
+  arti-doner
+```
+
+→ http://localhost:8080
+
+> Konteyner içinden yerel veritabanına erişmek için `host.docker.internal`
+> kullanılır. Linux makinelerde `--add-host=host.docker.internal:host-gateway`
+> gerekir.
+
+### Render'a Yayın
+
+En hızlı yol **Blueprint** (`render.yaml`) ile:
+
+1. Render panelinde **New → Blueprint** seçin, bu GitHub deposunu bağlayın.
+2. Render `render.yaml` dosyasını okur; web servisi (`arti-doner`) ve PostgreSQL
+   veritabanını (`arti-doner-db`) oluşturur.
+3. `sync: false` işaretli değerleri panelden girin:
+   - `Admin__Email`, `Admin__Password` (esnaf girişi)
+   - `Smtp__Host`, `Smtp__User`, `Smtp__Password`, `Smtp__FromAddress`
+4. `Verification__Pepper` Render tarafından rastgele üretilir.
+5. İlk deploy'da migration'lar otomatik uygulanır, seed verisi eklenir.
+
+Blueprint kullanmadan elle de kurulabilir:
+
+| Ayar | Değer |
+|---|---|
+| Service type | Web Service |
+| Runtime | Docker |
+| Dockerfile path | `./Dockerfile` |
+| Health check path | `/healthz` |
+| Port | Render'ın `PORT` değişkeninden okunur (entrypoint) |
+
+> Render, bağlantı dizesini `postgres://kullanici:sifre@host/veritabani`
+> biçiminde verir. Uygulama bunu açılışta Npgsql biçimine çevirir
+> (`Data/ConnectionStringNormalizer.cs`); elle dönüştürmeniz gerekmez.
+
+### Migration ve Veri Stratejisi
+
+- Uygulama açılışta `DbContext.Database.MigrateAsync()` çağırır; bekleyen migration'lar
+  uygulanır, veritabanı boşsa seed çalışır. Mevcut veri ezilmez.
+- **Tek instance** varsayımı vardır. Birden fazla web instance'ı aynı anda açılırsa
+  migration kilidi nedeniyle başlangıç yavaşlar; otomatik ölçekleme kullanmayın.
+- Yeni migration eklemek için: `dotnet ef migrations add <Ad>` → commit → deploy.
+- Yedekleme: Render PostgreSQL panelinden snapshot alın.
+
+### Oturum ve Data Protection
+
+Oturumlar ve Data Protection anahtarları bellektedir. Her yeniden başlatmada esnaf
+oturumu ve sepetler sıfırlanır (müşteri siparişi etkilenmez, çünkü siparişler
+veritabanındadır). Çok instance veya kalıcı oturum gerekirse Redis + kalıcı
+Data Protection anahtarları eklenmelidir.
+
 ## Canlıya Çıkış Kontrol Listesi
 
 1. **Publish çıktısı kullanın:** `dotnet publish -c Release -o publish`
    ve `publish/arti-doner.dll` çalıştırın. `dotnet run --environment Production`
    publish edilmemiş derlemede statik dosyaları boş döndürebilir; bu durumda uygulama
    otomatik olarak klasik statik dosya sunumuna düşer ve uyarı loglar.
-2. **ASPNETCORE_ENVIRONMENT=Production** ayarlayın (Render varsayılanı).
-3. Yukarıdaki ortam değişkenlerini tanımlayın. Render PostgreSQL bağlantı dizesi
-   `postgres://...` biçiminde gelir; Npgsql için dönüştürün:
-   `Host=...;Port=5432;Database=...;Username=...;Password=...;SSL Mode=Require;Trust Server Certificate=true`
+   (Docker imajı zaten publish çıktısıyla oluşturulur.)
+2. **ASPNETCORE_ENVIRONMENT=Production** ayarlayın (Dockerfile varsayılanı).
+3. Yukarıdaki ortam değişkenlerini tanımlayın.
 4. **Sağlık kontrolü:** `GET /healthz` → `{"status":"ok"}` (DB bağlantısını da kontrol eder).
 5. Migration'lar uygulama açılışında otomatik uygulanır. Aynı anda birden fazla örnek
    çalıştırmayın (tek instance).
@@ -186,26 +251,32 @@ kutusunda gösterilir. Canlıda bu kutu görünmez; SMTP zorunludur.
    sepetler sıfırlanır. Kalıcı oturum gerekiyorsa anahtarları veritabanına taşıyın.
 7. `Security__DisableCsp=true` yalnızca acil durum içindir; CSP'yi kapatmadan sorunu çözün.
 8. `Smtp__FromAddress` gerçek alan adınıza ait olmalı; SMTP sağlayıcısı SPF/DKIM doğrulaması ister.
-9. CSS/JS değişikliklerinden sonra `dotnet publish` yeniden çalıştırılmalıdır
+9. CSS/JS değişikliklerinden sonra imajı yeniden derleyin
    (statik dosya parmak izleri publish anında üretilir).
+10. `APP_UID` root olmayan kullanıcıdır; dosya yazma gerektiren bir özellik eklerseniz
+    çalışma klasörünün izinlerini kontrol edin.
 
 ## Klasör Yapısı
 
 ```
-Data/                  DonerDbContext, SeedData, DesignTimeDbContextFactory
+Data/                  DonerDbContext, SeedData, DesignTimeDbContextFactory,
+                       ConnectionStringNormalizer
+docker/                entrypoint.sh (PORT -> Kestrel)
 Migrations/            EF Core migration'ları
 Models/Entities/       ShopStatus, MenuItem, Ingredient, PickupOrder...
 Models/Enums/          DonerStatus, CrowdStatus, OrderStatus, OrderType
 Models/ViewModels/     Ana sayfa, sepet, checkout, doğrulama, takip, admin
 Models/Cart/           Session sepet modeli
-Models/                ShopHours, DiningTables, MenuCategories
-Options/               Verification, Smtp, Admin, Shop ayarları
+Models/                ShopHours, DiningTables, MenuCategories, ShopInfo
+Options/               Verification, Smtp, Admin, Shop, Retention ayarları
 Security/              AdminAuth, AdminAuthService (PasswordHasher)
 Services/              CartService, OrderService, ShopStateService,
-                       VerificationCodeService, EmailSender'lar, temizlik servisi
+                       VerificationCodeService, EmailSender'lar, temizlik servisleri
 Controllers/           Home, Order, Admin
 Views/                 Home, Order, Admin, Shared
 wwwroot/               css, js, images, sounds, lib
+Dockerfile             Çok aşamalı üretim imajı
+render.yaml            Render Blueprint (web + PostgreSQL)
 ```
 
 ## Yol Haritası
@@ -213,4 +284,4 @@ wwwroot/               css, js, images, sounds, lib
 - [x] Faz 1 — Entity'ler, DbContext, migration, seed
 - [x] Faz 2 — Ana sayfa, sepet, Gel-Al siparişi, e-posta doğrulama
 - [x] Faz 3 — Esnaf girişi, sipariş yönetimi, dükkan durumu, menü/içerik CRUD
-- [ ] Faz 4 — Dockerfile, Render yayını, ortam değişkenleri
+- [x] Faz 4 — Dockerfile, Render yayını, ortam değişkenleri

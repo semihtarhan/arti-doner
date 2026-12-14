@@ -1,0 +1,65 @@
+# Render Blueprint — https://render.com/docs/blueprint-spec
+#
+# Kullanım: Render panelinde "New → Blueprint" seçip bu depoyu bağlayın.
+# `sync: false` olan değerler panelden elle girilir; repoya yazılmaz.
+
+databases:
+  - name: arti-doner-db
+    databaseName: arti_doner
+    user: arti_doner
+    plan: free
+    region: frankfurt
+
+services:
+  - type: web
+    name: arti-doner
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeploy: true
+
+    envVars:
+      - key: ASPNETCORE_ENVIRONMENT
+        value: Production
+
+      # Render bu değeri postgres://... biçiminde verir.
+      # Uygulama açılışta Npgsql biçimine çevirir (Data/ConnectionStringNormalizer.cs).
+      - key: ConnectionStrings__DefaultConnection
+        fromDatabase:
+          name: arti-doner-db
+          property: connectionString
+
+      # Doğrulama kodlarının HMAC anahtarı; Render rastgele üretir.
+      - key: Verification__Pepper
+        generateValue: true
+
+      # Esnaf paneli girişi (panelden girilecek)
+      - key: Admin__Email
+        sync: false
+      - key: Admin__Password
+        sync: false
+
+      # E-posta (panelden girilecek)
+      - key: Smtp__Host
+        sync: false
+      - key: Smtp__Port
+        value: 587
+      - key: Smtp__UseStartTls
+        value: true
+      - key: Smtp__User
+        sync: false
+      - key: Smtp__Password
+        sync: false
+      - key: Smtp__FromAddress
+        sync: false
+      - key: Smtp__FromName
+        value: Artı Döner
+
+      # İş kuralları
+      - key: Shop__EnforceHours
+        value: true
+      - key: Retention__PersonalDataDays
+        value: 30

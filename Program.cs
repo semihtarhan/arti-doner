@@ -16,6 +16,9 @@ var connectionString = builder.Configuration.GetConnectionString("DefaultConnect
         "ConnectionStrings:DefaultConnection tanımlı değil. " +
         "dotnet user-secrets set \"ConnectionStrings:DefaultConnection\" \"...\" komutunu çalıştırın.");
 
+// Render gibi platformlar postgres:// URI biçiminde bağlantı dizesi verir; Npgsql biçimine çevir.
+connectionString = ConnectionStringNormalizer.Normalize(connectionString);
+
 builder.Services.AddControllersWithViews();
 
 builder.Services.AddDbContext<DonerDbContext>(options => options.UseNpgsql(connectionString));

@@ -1,0 +1,42 @@
+# Derleme çıktıları
+bin/
+obj/
+publish/
+out/
+
+# IDE / yerel dosyalar
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Git ve araç klasörleri
+.git/
+.gitignore
+.github/
+.openchamber/
+
+# Gizli değerler (imaja asla girmemeli)
+.env
+.env.*
+secrets.json
+appsettings.Local.json
+*.pfx
+*.p12
+
+# Geliştirme/local veritabanı dosyaları
+*.db
+*.sqlite
+
+# Test / geçici görseller
+wwwroot/images_test/
+**/TestResults/
+*.binlog
+
+# Dokümantasyon ve Docker'ın kendisi
+README.md
+Dockerfile*
+docker-compose*.yml
+render.yaml
+.dockerignore
