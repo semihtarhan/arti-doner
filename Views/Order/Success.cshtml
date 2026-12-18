@@ -1,15 +1,25 @@
 @model ArtiDoner.Models.Entities.PickupOrder
+@inject Microsoft.Extensions.Options.IOptions<ArtiDoner.Options.VerificationOptions> VerificationOptionsAccessor
 @{
     ViewData["Title"] = "Sipariş Onayı";
+    var verificationEnabled = VerificationOptionsAccessor.Value.Enabled;
 }
 
 <div class="success-layout">
     <section class="panel success-panel">
         <div class="success-icon">✓</div>
-        <span class="eyebrow">Doğrulandı</span>
+        <span class="eyebrow">@(verificationEnabled ? "Doğrulandı" : "Onaylandı")</span>
         <h1 class="panel-title">Siparişiniz mutfakta!</h1>
         <p class="panel-text">
-            Teşekkürler <strong>@Model.CustomerName</strong>. Siparişiniz e-posta ile doğrulandı ve mutfağa iletildi.
+            Teşekkürler <strong>@Model.CustomerName</strong>.
+            @if (verificationEnabled)
+            {
+                <span>Siparişiniz e-posta ile doğrulandı ve mutfağa iletildi.</span>
+            }
+            else
+            {
+                <span>Siparişiniz alındı ve mutfağa iletildi.</span>
+            }
         </p>
 
         <div class="order-code-box">

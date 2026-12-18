@@ -4,6 +4,13 @@ public class VerificationOptions
 {
     public const string SectionName = "Verification";
 
+    /// <summary>
+    /// false: e-posta doğrulama geçici olarak kapalıdır. Siparişler doğrulama kodu
+    /// gönderilmeden doğrudan "Alındı" durumunda mutfağa/esnaf paneline düşer.
+    /// Tekrar açmak için appsettings/env üzerinden true yapın (Pepper ve SMTP gerekir).
+    /// </summary>
+    public bool Enabled { get; set; } = true;
+
     public int ExpiryMinutes { get; set; } = 10;
 
     public int MaxAttempts { get; set; } = 5;

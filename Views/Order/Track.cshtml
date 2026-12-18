@@ -1,6 +1,8 @@
 @model TrackFormViewModel
+@inject Microsoft.Extensions.Options.IOptions<ArtiDoner.Options.VerificationOptions> VerificationOptionsAccessor
 @{
     ViewData["Title"] = "Sipariş Takip";
+    var verificationEnabled = VerificationOptionsAccessor.Value.Enabled;
 }
 
 <div class="auth-layout">
@@ -28,6 +30,15 @@
             <button type="submit" class="btn-warm w-100">Siparişi Göster</button>
         </form>
 
-        <p class="subtle">Sipariş kodunuzu kaybettiyseniz doğrulama e-postanızda bulabilirsiniz.</p>
+        <p class="subtle">
+            @if (verificationEnabled)
+            {
+                <span>Sipariş kodunuzu kaybettiyseniz doğrulama e-postanızda bulabilirsiniz.</span>
+            }
+            else
+            {
+                <span>Sipariş kodunuzu sipariş onay ekranında not alabilirsiniz.</span>
+            }
+        </p>
     </section>
 </div>

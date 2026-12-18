@@ -6,5 +6,6 @@ public static class AdminAuth
 
     public const string Policy = "AdminOnly";
 
-    public const string EmailClaim = "admin:email";
+    /// <summary>Oturumdaki esnaf kullanıcı adı claim'i (eski adı admin:email idi).</summary>
+    public const string UsernameClaim = "admin:username";
 }

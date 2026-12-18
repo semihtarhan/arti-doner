@@ -37,6 +37,8 @@ public sealed class HomeViewModel
 
     public string? ClosedReason { get; init; }
 
+    public bool VerificationEnabled { get; init; } = true;
+
     public bool IsOpenNow { get; init; } = true;
 
     public string TodayHours { get; init; } = string.Empty;

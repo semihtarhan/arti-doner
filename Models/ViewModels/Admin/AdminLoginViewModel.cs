@@ -4,10 +4,10 @@ namespace ArtiDoner.Models.ViewModels.Admin;
 
 public sealed class AdminLoginViewModel
 {
-    [Required(ErrorMessage = "E-posta zorunludur.")]
-    [EmailAddress(ErrorMessage = "Geçerli bir e-posta girin.")]
-    [Display(Name = "E-posta")]
-    public string Email { get; set; } = string.Empty;
+    [Required(ErrorMessage = "Kullanıcı adı zorunludur.")]
+    [StringLength(60, ErrorMessage = "Kullanıcı adı en fazla 60 karakter olabilir.")]
+    [Display(Name = "Kullanıcı Adı")]
+    public string Username { get; set; } = string.Empty;
 
     [Required(ErrorMessage = "Şifre zorunludur.")]
     [Display(Name = "Şifre")]

@@ -1,4 +1,5 @@
 @model AdminOrdersViewModel
+@inject Microsoft.Extensions.Options.IOptions<ArtiDoner.Options.VerificationOptions> VerificationOptionsAccessor
 @{
     ViewData["Title"] = "Siparişler";
 
@@ -17,7 +18,11 @@
     <div>
         <span class="eyebrow">Sipariş Yönetimi</span>
         <h1>Siparişler</h1>
-        <p>Yalnızca e-posta ile doğrulanmış siparişler listelenir.</p>
+        <p>
+            @(VerificationOptionsAccessor.Value.Enabled
+                ? "Yalnızca e-posta ile doğrulanmış siparişler listelenir."
+                : "Tüm siparişler listelenir. E-posta doğrulama adımı şu anda kapalı.")
+        </p>
     </div>
     <div class="orders-summary">
         <span><strong>@Model.TotalToday</strong> bugün</span>

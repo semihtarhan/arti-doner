@@ -108,8 +108,16 @@
     <div class="trust-item">
         <span>🧾</span>
         <div>
-            <strong>Güvenli sipariş</strong>
-            <p>E-posta ile tek kullanımlık doğrulama.</p>
+            @if (Model.VerificationEnabled)
+            {
+                <strong>Güvenli sipariş</strong>
+                <p>E-posta ile tek kullanımlık doğrulama.</p>
+            }
+            else
+            {
+                <strong>Hızlı sipariş</strong>
+                <p>Siparişiniz onaylar onaylamaz mutfağa düşer.</p>
+            }
         </div>
     </div>
     <div class="trust-item">

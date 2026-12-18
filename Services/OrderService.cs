@@ -13,17 +13,20 @@ namespace ArtiDoner.Services;
 
 public sealed class OrderValidationException(string message) : Exception(message);
 
-public sealed record CreatedOrder(PickupOrder Order, string PlainCode);
+public sealed record CreatedOrder(PickupOrder Order, string? PlainCode);
 
 public sealed class OrderService(
     DonerDbContext db,
     VerificationCodeService verificationCodes,
     IOptions<ShopOptions> shopOptions,
+    IOptions<VerificationOptions> verificationOptions,
     ILogger<OrderService> logger)
 {
     private const string CodeAlphabet = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 
     private readonly ShopOptions _shopOptions = shopOptions.Value;
+
+    private readonly VerificationOptions _verificationOptions = verificationOptions.Value;
 
     /// <summary>Sepeti veritabanındaki güncel ürün ve içeriklerle eşleştirir; fiyatı sunucuda hesaplar.</summary>
     public async Task<CartView> BuildCartViewAsync(IReadOnlyList<CartLine> lines, CancellationToken cancellationToken = default)
@@ -155,8 +158,13 @@ public sealed class OrderService(
             KvkkVersion = consent.Version,
             KvkkIpHash = consent.IpHash,
             TotalPrice = cartView.Total,
-            Status = OrderStatus.PendingVerification,
-            IsEmailVerified = false,
+            // Doğrulama kapalıysa sipariş doğrudan "Alındı" olarak mutfağa düşer.
+            // IsEmailVerified, panel/takip sorgularındaki "onaylanmış sipariş" kapısıdır;
+            // otomatik onayda da true yapılır (gerçekten doğrulandığı anlamına gelmez).
+            Status = _verificationOptions.Enabled
+                ? OrderStatus.PendingVerification
+                : OrderStatus.Received,
+            IsEmailVerified = !_verificationOptions.Enabled,
             CreatedAt = now
         };
 
@@ -196,15 +204,21 @@ public sealed class OrderService(
         db.PickupOrders.Add(order);
         await db.SaveChangesAsync(cancellationToken);
 
-        var code = await verificationCodes.IssueAsync(order, cancellationToken);
+        string? code = null;
+
+        if (_verificationOptions.Enabled)
+        {
+            code = await verificationCodes.IssueAsync(order, cancellationToken);
+        }
 
         await transaction.CommitAsync(cancellationToken);
 
         logger.LogInformation(
-            "Yeni sipariş oluşturuldu: {OrderCode}, {Total} TL, {Email}",
+            "Yeni sipariş oluşturuldu: {OrderCode}, {Total} TL, {Email}, Doğrulama: {Verification}",
             order.OrderCode,
             order.TotalPrice,
-            order.CustomerEmail);
+            order.CustomerEmail,
+            _verificationOptions.Enabled ? "kod gönderilecek" : "kapalı (otomatik onay)");
 
         return new CreatedOrder(order, code);
     }

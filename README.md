@@ -44,14 +44,19 @@ dotnet user-secrets set "ConnectionStrings:DefaultConnection" `
 
 dotnet user-secrets set "Verification:Pepper" "<en az 32 karakterlik rastgele değer>"
 
-# Esnaf paneli girişi
-dotnet user-secrets set "Admin:Email" "esnaf@artidoner.local"
+# Esnaf paneli girişi (kullanıcı adı + şifre)
+dotnet user-secrets set "Admin:Username" "esnaf"
 dotnet user-secrets set "Admin:Password" "<güçlü bir şifre>"
 ```
 
 Esnaf paneli: http://localhost:5006/Admin — şifre düz metin olarak saklanmaz;
 uygulama açılışta `PasswordHasher` ile hash'ler. İsterseniz doğrudan
 `Admin:PasswordHash` (Base64 PasswordHasher çıktısı) da verebilirsiniz.
+
+> Geriye dönük uyumluluk: eski kurulumlardaki `Admin:Email` değeri, `Admin:Username`
+> boşsa giriş kimliği olarak kabul edilir. Yeni kurulumlarda `Admin:Username` kullanın.
+> E-posta doğrulama kapalıyken (`Verification:Enabled=false`, varsayılan) `Verification:Pepper`
+> ve SMTP ayarları zorunlu değildir.
 
 ### 3. Veritabanı ve çalıştırma
 
@@ -72,9 +77,10 @@ Render'da `:` yerine `__` kullanılır.
 
 | Anahtar | Açıklama |
 |---|---|
-| `ConnectionStrings__DefaultConnection` | PostgreSQL bağlantı dizesi |
-| `Verification__Pepper` | Kod hash anahtarı (zorunlu, ≥32 karakter) |
-| `Admin__Email` | Esnaf giriş e-postası |
+| `ConnectionStrings__DefaultConnection` | PostgreSQL bağlantı dizesi (`postgres://` veya Npgsql biçimi) |
+| `Verification__Enabled` | E-posta doğrulama aç/kapat (varsayılan: `false` — kapalı) |
+| `Verification__Pepper` | Kod hash anahtarı (yalnızca doğrulama açıkken zorunlu, ≥32 karakter) |
+| `Admin__Username` | Esnaf giriş kullanıcı adı (eski `Admin__Email` geriye dönük yedek) |
 | `Admin__Password` | Esnaf şifresi (açılışta hash'lenir) veya `Admin__PasswordHash` |
 | `Verification__ExpiryMinutes` | Kod geçerlilik süresi (varsayılan 10) |
 | `Verification__MaxAttempts` | Maksimum yanlış deneme (varsayılan 5) |
@@ -82,14 +88,40 @@ Render'da `:` yerine `__` kullanılır.
 | `Verification__MaxResendsPerHour` | Saatlik yeniden gönderme limiti (varsayılan 3) |
 | `Shop__EnforceHours` | Çalışma saatleri dışında siparişi kapat (`true`/`false`) |
 | `Retention__PersonalDataDays` | Kişisel verilerin anonimleştirilme süresi (varsayılan 30 gün) |
-| `Smtp__Host` | SMTP sunucusu; canlıda zorunlu |
+| `Smtp__Host` | SMTP sunucusu; yalnızca `Verification__Enabled=true` iken canlıda zorunlu |
 | `Smtp__Port` | Varsayılan 587 |
 | `Smtp__UseStartTls` | `true` / `false` |
 | `Smtp__User`, `Smtp__Password` | SMTP kimlik bilgileri |
 | `Smtp__FromAddress`, `Smtp__FromName` | Gönderici adresi ve adı |
 
-Canlıda eksik `Verification__Pepper`, `Admin__Email/Password` veya `Smtp__Host`
-varsa uygulama **bilinçli olarak açılmaz** ve log'da nedenini yazar.
+Canlıda eksik `Admin__Username/Password` her zaman; `Verification__Pepper` ve `Smtp__Host`
+ise yalnızca `Verification__Enabled=true` iken açılışı engeller. Eksikse uygulama
+**bilinçli olarak açılmaz** ve log'da nedenini yazar.
+
+## E-posta Doğrulama (Geçici Olarak Kapalı)
+
+`Verification:Enabled` bayrağı ile yönetilir. `appsettings.json` içinde şu an `false`:
+
+| Değer | Davranış |
+|---|---|
+| `false` (şu an) | Sipariş KVKK onayından sonra doğrudan `Received` (Alındı) olarak oluşturulur, esnaf paneline hemen düşer. Doğrulama kodu üretilmez, e-posta gönderilmez, SMTP/Pepper gerekmez. Müşteri onay ekranından sonra doğrudan başarı sayfasına gider. |
+| `true` | Eski akış: sipariş `PendingVerification` olur, 6 haneli kod e-posta ile gönderilir, kod doğrulanınca `Received` olur. |
+
+Tekrar açmak için (Render'da ortam değişkeni olarak):
+
+```
+Verification__Enabled=true
+Verification__Pepper=<en az 32 karakterlik rastgele değer>
+Smtp__Host=...
+Smtp__User=...
+Smtp__Password=...
+Smtp__FromAddress=...
+```
+
+Veritabanı şemasına, `VerificationCodeService`'e, `OrderVerificationCodes` tablosuna ve
+KVKK onay alanlarına dokunulmadı; bayrak yalnızca sipariş oluşturma ve yönlendirme adımını
+değiştirir. Doğrulama kapalıyken bile `IsEmailVerified` yeni siparişlerde `true` yazılır
+(panel/takip sorgularının "onaylanmış sipariş" kapısı olarak kullanılır).
 
 ## Çalışma Saatleri ve Sipariş Kapanışı
 
@@ -145,16 +177,19 @@ Kroki üzerinden boş bir masa seçer ve 1–4 kişi arasında kişi sayısı be
 3. Checkout'ta ad soyad, e-posta ve sipariş notu alınır. Sipariş henüz oluşturulmaz;
    bilgiler oturumda taslak olarak tutulur.
 4. KVKK aydınlatma metni baştan sona okunup onaylanır. Onay kaydı (tarih, sürüm, IP özeti)
-   siparişe yazılır ve sipariş `PendingVerification` olarak oluşturulur.
-5. 6 haneli kod e-postayla gönderilir; veritabanında HMAC-SHA256 ile hash'lenmiş tutulur.
+   siparişe yazılır.
+5. **E-posta doğrulama kapalıyken (varsayılan):** sipariş doğrudan `Received` (Alındı) olarak
+   oluşturulur, esnaf paneline hemen düşer ve müşteri başarı sayfasına yönlendirilir.
+6. **E-posta doğrulama açıkken:** sipariş `PendingVerification` olarak oluşturulur, 6 haneli
+   kod e-postayla gönderilir (veritabanında HMAC-SHA256 ile hash'lenmiş tutulur).
    - 10 dakika geçerlilik, 5 yanlış deneme, 60 sn yeniden gönderme beklemesi, saatte en fazla 3 yeniden gönderme.
-6. Kod doğruysa sipariş `Received` olur ve ancak o zaman esnaf paneline düşer.
+   - Kod doğruysa sipariş `Received` olur ve ancak o zaman esnaf paneline düşer.
 7. Müşteri sipariş kodunu ve e-postasını girerek durum takibi yapabilir.
 
 ### Geliştirme modunda e-posta
 
-`Smtp:Host` boşken e-posta konsola yazılır ve doğrulama ekranında **"Geliştirme modu · test kodu"**
-kutusunda gösterilir. Canlıda bu kutu görünmez; SMTP zorunludur.
+Yalnızca `Verification:Enabled=true` iken geçerlidir: `Smtp:Host` boşken e-posta konsola yazılır
+ve doğrulama ekranında **"Geliştirme modu · test kodu"** kutusunda gösterilir.
 
 ## Güvenlik Özeti
 
@@ -179,7 +214,7 @@ docker run --rm -p 8080:8080 `
   -e PORT=8080 `
   -e ConnectionStrings__DefaultConnection="Host=host.docker.internal;Port=5433;Database=arti_doner;Username=postgres;Password=<sifre>" `
   -e Verification__Pepper="<en az 32 karakterlik rastgele deger>" `
-  -e Admin__Email="esnaf@artidoner.local" `
+  -e Admin__Username="esnaf" `
   -e Admin__Password="<guclu sifre>" `
   -e Smtp__Host="smtp.example.com" `
   -e Smtp__FromAddress="no-reply@example.com" `
@@ -200,8 +235,9 @@ En hızlı yol **Blueprint** (`render.yaml`) ile:
 2. Render `render.yaml` dosyasını okur; web servisi (`arti-doner`) ve PostgreSQL
    veritabanını (`arti-doner-db`) oluşturur.
 3. `sync: false` işaretli değerleri panelden girin:
-   - `Admin__Email`, `Admin__Password` (esnaf girişi)
-   - `Smtp__Host`, `Smtp__User`, `Smtp__Password`, `Smtp__FromAddress`
+   - `Admin__Username`, `Admin__Password` (esnaf girişi)
+   - E-posta doğrulamayı açacaksanız: `Smtp__Host`, `Smtp__User`, `Smtp__Password`, `Smtp__FromAddress`
+     ve `Verification__Enabled=true`
 4. `Verification__Pepper` Render tarafından rastgele üretilir.
 5. İlk deploy'da migration'lar otomatik uygulanır, seed verisi eklenir.
 

@@ -15,9 +15,11 @@
             <div asp-validation-summary="ModelOnly" class="validation-summary"></div>
 
             <div class="field">
-                <label asp-for="Email">E-posta</label>
-                <input asp-for="Email" class="input" type="email" autocomplete="username" />
-                <span asp-validation-for="Email" class="field-error"></span>
+                <label asp-for="Username">Kullanıcı Adı</label>
+                <input asp-for="Username" class="input" type="text" autocomplete="username"
+                       autocapitalize="none" autocorrect="off" spellcheck="false"
+                       placeholder="Kullanıcı adınızı girin" />
+                <span asp-validation-for="Username" class="field-error"></span>
             </div>
 
             <div class="field">

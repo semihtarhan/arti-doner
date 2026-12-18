@@ -361,7 +361,13 @@ public class OrderController(
         drafts.Clear();
         cart.Clear();
 
-        await TrySendVerificationEmailAsync(created.Order, created.PlainCode, cancellationToken);
+        if (!verificationOptions.Value.Enabled)
+        {
+            // E-posta doğrulama kapalı: sipariş zaten "Alındı" durumunda oluşturuldu.
+            return RedirectToAction(nameof(Success), new { orderCode = created.Order.OrderCode });
+        }
+
+        await TrySendVerificationEmailAsync(created.Order, created.PlainCode!, cancellationToken);
 
         return RedirectToAction(nameof(Verify), new { orderCode = created.Order.OrderCode });
     }
@@ -378,7 +384,7 @@ public class OrderController(
             return RedirectToHomeWithMessage("Sipariş bulunamadı. Lütfen sipariş kodunuzu kontrol edin.", "danger");
         }
 
-        if (order.IsEmailVerified)
+        if (order.IsEmailVerified || !verificationOptions.Value.Enabled)
         {
             return RedirectToAction(nameof(Success), new { orderCode = order.OrderCode });
         }
@@ -399,7 +405,7 @@ public class OrderController(
             return RedirectToHomeWithMessage("Sipariş bulunamadı.", "danger");
         }
 
-        if (order.IsEmailVerified)
+        if (order.IsEmailVerified || !verificationOptions.Value.Enabled)
         {
             return RedirectToAction(nameof(Success), new { orderCode = order.OrderCode });
         }
@@ -436,7 +442,7 @@ public class OrderController(
             return RedirectToHomeWithMessage("Sipariş bulunamadı.", "danger");
         }
 
-        if (order.IsEmailVerified)
+        if (order.IsEmailVerified || !verificationOptions.Value.Enabled)
         {
             return RedirectToAction(nameof(Success), new { orderCode = order.OrderCode });
         }
@@ -640,7 +646,8 @@ public class OrderController(
         GuestCount = draft.GuestCount,
         Cart = await orders.BuildCartViewAsync(cart.GetLines(), cancellationToken),
         TextVersion = KvkkText.Version,
-        RetentionDays = KvkkText.PersonalDataRetentionDays
+        RetentionDays = KvkkText.PersonalDataRetentionDays,
+        VerificationEnabled = verificationOptions.Value.Enabled
     };
 
     /// <summary>Onay kanıtı için IP adresini pepper anahtarıyla geri döndürülemez şekilde özetler.</summary>
@@ -681,6 +688,7 @@ public class OrderController(
         model.IsOpenNow = state.IsOpenNow;
         model.HoursEnforced = state.HoursEnforced;
         model.TodayHours = ShopHours.TodayHoursText(now);
+        model.VerificationEnabled = verificationOptions.Value.Enabled;
     }
 
     private IActionResult RedirectToHomeWithMessage(string message, string tone, string? fragment = null)

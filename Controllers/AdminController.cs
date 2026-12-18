@@ -51,17 +51,17 @@ public class AdminController(
             return View(model);
         }
 
-        if (!adminAuth.Validate(model.Email, model.Password))
+        if (!adminAuth.Validate(model.Username, model.Password))
         {
-            logger.LogWarning("Başarısız esnaf girişi denemesi: {Email}", model.Email);
-            ModelState.AddModelError(string.Empty, "E-posta veya şifre hatalı.");
+            logger.LogWarning("Başarısız esnaf girişi denemesi: {Username}", model.Username);
+            ModelState.AddModelError(string.Empty, "Kullanıcı adı veya şifre hatalı.");
             return View(model);
         }
 
         var claims = new List<Claim>
         {
             new(ClaimTypes.Name, adminAuth.DisplayName),
-            new(AdminAuth.EmailClaim, model.Email.Trim().ToLowerInvariant())
+            new(AdminAuth.UsernameClaim, model.Username.Trim().ToLowerInvariant())
         };
 
         var identity = new ClaimsIdentity(claims, AdminAuth.Scheme);
@@ -75,7 +75,7 @@ public class AdminController(
                 ExpiresUtc = DateTimeOffset.UtcNow.AddHours(8)
             });
 
-        logger.LogInformation("Esnaf girişi yapıldı: {Email}", model.Email);
+        logger.LogInformation("Esnaf girişi yapıldı: {Username}", model.Username);
 
         if (!string.IsNullOrWhiteSpace(model.ReturnUrl) && Url.IsLocalUrl(model.ReturnUrl))
         {

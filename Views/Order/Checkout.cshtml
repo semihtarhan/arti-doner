@@ -6,7 +6,16 @@
 <div class="page-head">
     <span class="eyebrow">Son adım</span>
     <h1>Sipariş Bilgileri</h1>
-    <p>Siparişiniz e-posta ile doğrulandıktan sonra mutfağa iletilir.</p>
+    <p>
+        @if (Model.VerificationEnabled)
+        {
+            <span>Siparişiniz e-posta ile doğrulandıktan sonra mutfağa iletilir.</span>
+        }
+        else
+        {
+            <span>Siparişiniz KVKK onayınızdan sonra doğrudan mutfağa iletilir.</span>
+        }
+    </p>
 </div>
 
 <partial name="_PickupNote" />
@@ -26,7 +35,14 @@
                 <label asp-for="CustomerEmail">E-posta</label>
                 <input asp-for="CustomerEmail" class="input" type="email" autocomplete="email" placeholder="ornek@eposta.com" />
                 <span asp-validation-for="CustomerEmail" class="field-error"></span>
-                <p class="field-hint">6 haneli doğrulama kodu bu adrese gönderilecek.</p>
+                @if (Model.VerificationEnabled)
+                {
+                    <p class="field-hint">6 haneli doğrulama kodu bu adrese gönderilecek.</p>
+                }
+                else
+                {
+                    <p class="field-hint">Sipariş kodunuzu bu e-posta ile birlikte sipariş takibinde kullanacaksınız.</p>
+                }
             </div>
 
             <div class="field">

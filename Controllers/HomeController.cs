@@ -9,7 +9,11 @@ using Microsoft.EntityFrameworkCore;
 
 namespace ArtiDoner.Controllers;
 
-public class HomeController(DonerDbContext db, CartService cart, ShopStateService shopState) : Controller
+public class HomeController(
+    DonerDbContext db,
+    CartService cart,
+    ShopStateService shopState,
+    Microsoft.Extensions.Options.IOptions<ArtiDoner.Options.VerificationOptions> verificationOptions) : Controller
 {
     public async Task<IActionResult> Index(string? kategori, CancellationToken cancellationToken)
     {
@@ -46,6 +50,7 @@ public class HomeController(DonerDbContext db, CartService cart, ShopStateServic
             ActiveCategory = activeCategory,
             OrdersClosed = state.OrdersClosed,
             ClosedReason = state.ClosedReason,
+            VerificationEnabled = verificationOptions.Value.Enabled,
             IsOpenNow = state.IsOpenNow,
             TodayHours = ShopHours.TodayHoursText(now),
             DonerStatus = state.DonerStatus,

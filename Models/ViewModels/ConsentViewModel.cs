@@ -20,6 +20,9 @@ public sealed class ConsentViewModel
 
     public int RetentionDays { get; set; }
 
+    /// <summary>E-posta doğrulama açık mı? Kapalıyken buton ve metinler buna göre değişir.</summary>
+    public bool VerificationEnabled { get; set; } = true;
+
     public bool Accepted { get; set; }
 
     /// <summary>Metnin sonuna kadar kaydırıldığını doğrulayan işaret (istemci tarafı).</summary>

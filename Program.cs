@@ -25,25 +25,41 @@ builder.Services.AddDbContext<DonerDbContext>(options => options.UseNpgsql(conne
 
 // ---- Yapılandırma doğrulaması (canlıda eksik ayarla açılmayı engelle) ----
 
-var pepper = builder.Configuration["Verification:Pepper"];
+var verificationEnabled = builder.Configuration.GetValue<bool?>("Verification:Enabled") ?? true;
 
-if (string.IsNullOrWhiteSpace(pepper))
+if (verificationEnabled)
 {
-    if (!builder.Environment.IsDevelopment())
-    {
-        throw new InvalidOperationException(
-            "Verification:Pepper tanımlı değil. Canlıda Verification__Pepper ortam değişkeniyle en az 32 karakterlik gizli bir değer verin.");
-    }
+    var pepper = builder.Configuration["Verification:Pepper"];
 
-    // Geliştirmede kolaylık: geçici anahtar üret (uygulama yeniden başlayınca kodlar geçersiz olur).
-    builder.Configuration["Verification:Pepper"] = Convert.ToHexString(
-        System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+    if (string.IsNullOrWhiteSpace(pepper))
+    {
+        if (!builder.Environment.IsDevelopment())
+        {
+            throw new InvalidOperationException(
+                "Verification:Pepper tanımlı değil. Canlıda Verification__Pepper ortam değişkeniyle en az 32 karakterlik gizli bir değer verin.");
+        }
+
+        // Geliştirmede kolaylık: geçici anahtar üret (uygulama yeniden başlayınca kodlar geçersiz olur).
+        builder.Configuration["Verification:Pepper"] = Convert.ToHexString(
+            System.Security.Cryptography.RandomNumberGenerator.GetBytes(32));
+    }
+}
+else
+{
+    // E-posta doğrulama geçici olarak kapalı: pepper ve SMTP zorunlu değil.
+    // Tekrar açmak için Verification__Enabled=true yapın (pepper + SMTP gerekir).
 }
 
 if (!builder.Environment.IsDevelopment())
 {
     // Esnaf girişi yapılandırılmadıysa panel kilitli kalır; sessizce açmak yerine başlatmayı durdur.
-    var adminEmail = builder.Configuration["Admin:Email"];
+    // Öncelik kullanıcı adıdır; eski kurulumlar için Admin:Email geriye dönük uyumlu yedektir.
+    var adminUsername = builder.Configuration["Admin:Username"];
+
+    if (string.IsNullOrWhiteSpace(adminUsername))
+    {
+        adminUsername = builder.Configuration["Admin:Email"];
+    }
 
     // Boş JSON değeri ("") null değildir; önce hash, boşsa düz şifre kontrol edilir.
     var adminSecret = builder.Configuration["Admin:PasswordHash"];
@@ -53,10 +69,11 @@ if (!builder.Environment.IsDevelopment())
         adminSecret = builder.Configuration["Admin:Password"];
     }
 
-    if (string.IsNullOrWhiteSpace(adminEmail) || string.IsNullOrWhiteSpace(adminSecret))
+    if (string.IsNullOrWhiteSpace(adminUsername) || string.IsNullOrWhiteSpace(adminSecret))
     {
         throw new InvalidOperationException(
-            "Esnaf girişi yapılandırılmadı. Admin__Email ve Admin__Password (veya Admin__PasswordHash) ortam değişkenlerini tanımlayın.");
+            "Esnaf girişi yapılandırılmadı. Admin__Username ve Admin__Password (veya Admin__PasswordHash) ortam değişkenlerini tanımlayın. " +
+            "(Eski kurulumlar için Admin__Email geriye dönük uyumlu yedek olarak kabul edilir.)");
     }
 }
 
@@ -111,6 +128,14 @@ builder.Services.AddHostedService<PersonalDataRetentionService>();
 
 builder.Services.AddSingleton<IEmailSender>(sp =>
 {
+    var verification = sp.GetRequiredService<IOptions<VerificationOptions>>().Value;
+
+    // E-posta doğrulama kapalıyken SMTP'ye hiç bağlanılmaz, yapılandırma da gerekmez.
+    if (!verification.Enabled)
+    {
+        return ActivatorUtilities.CreateInstance<NoOpEmailSender>(sp);
+    }
+
     var smtp = sp.GetRequiredService<IOptions<SmtpOptions>>().Value;
 
     if (string.IsNullOrWhiteSpace(smtp.Host))
@@ -120,7 +145,8 @@ builder.Services.AddSingleton<IEmailSender>(sp =>
         if (!environment.IsDevelopment())
         {
             throw new InvalidOperationException(
-                "Smtp:Host tanımlı değil. Canlıda e-posta gönderimi için Smtp__Host, Smtp__User, Smtp__Password ve Smtp__FromAddress ayarlayın.");
+                "Smtp:Host tanımlı değil. Canlıda e-posta gönderimi için Smtp__Host, Smtp__User, Smtp__Password ve Smtp__FromAddress ayarlayın. " +
+                "E-posta doğrulamayı geçici olarak kapatmak için Verification__Enabled=false yapın.");
         }
 
         return ActivatorUtilities.CreateInstance<ConsoleEmailSender>(sp);

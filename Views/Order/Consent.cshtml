@@ -93,14 +93,21 @@
             <span asp-validation-for="ReadToEnd" class="field-error"></span>
 
             <p class="kvkk-legal-note">
-                Onay vermeden siparişiniz mutfağa iletilmez ve e-posta doğrulama kodu gönderilmez.
+                @if (Model.VerificationEnabled)
+                {
+                    <span>Onay vermeden siparişiniz mutfağa iletilmez ve e-posta doğrulama kodu gönderilmez.</span>
+                }
+                else
+                {
+                    <span>Onay vermeden siparişiniz oluşturulmaz ve mutfağa iletilmez.</span>
+                }
                 Onay kaydınız tarih, metin sürümü ve IP adresinizin geri döndürülemez özetiyle birlikte saklanır.
             </p>
 
             <div class="consent-actions">
                 <a class="btn-ghost" asp-action="Checkout">← Bilgileri düzenle</a>
                 <button type="submit" class="btn-warm" id="kvkk-submit" disabled>
-                    Onayla ve Doğrulama Kodunu Gönder
+                    @(Model.VerificationEnabled ? "Onayla ve Doğrulama Kodunu Gönder" : "Onayla ve Siparişi Gönder")
                 </button>
             </div>
         </div>

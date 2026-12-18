@@ -32,17 +32,22 @@ services:
           name: arti-doner-db
           property: connectionString
 
+      # E-posta doğrulama: geçici olarak kapalı.
+      # Tekrar açmak için true yapın; bu durumda Verification__Pepper ve Smtp__* zorunlu olur.
+      - key: Verification__Enabled
+        value: false
+
       # Doğrulama kodlarının HMAC anahtarı; Render rastgele üretir.
       - key: Verification__Pepper
         generateValue: true
 
       # Esnaf paneli girişi (panelden girilecek)
-      - key: Admin__Email
+      - key: Admin__Username
         sync: false
       - key: Admin__Password
         sync: false
 
-      # E-posta (panelden girilecek)
+      # E-posta (yalnızca Verification__Enabled=true iken zorunlu; panelden girilecek)
       - key: Smtp__Host
         sync: false
       - key: Smtp__Port
