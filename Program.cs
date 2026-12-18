@@ -206,6 +206,16 @@ forwardedHeaders.KnownProxies.Clear();
 
 app.UseForwardedHeaders(forwardedHeaders);
 
+app.Logger.LogInformation(
+    "Dükkan saat dilimi: {ZoneId} (sunucunun yerel saat diliminden bağımsız).",
+    ArtiDoner.Models.ShopHours.TimeZone.Id);
+
+if (ArtiDoner.Models.ShopHours.UsedFallbackZone)
+{
+    app.Logger.LogWarning(
+        "Europe/Istanbul saat dilimi sunucuda bulunamadı (tzdata yok); sabit UTC+3 kullanılıyor.");
+}
+
 if (app.Environment.IsDevelopment() &&
     DateTime.TryParse(
         app.Configuration["Shop:NowOverrideUtc"],

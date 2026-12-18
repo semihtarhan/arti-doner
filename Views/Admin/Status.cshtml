@@ -45,7 +45,7 @@
     </section>
 
     <div class="status-form-foot">
-        <p class="subtle left">Son güncelleme: @Model.UpdatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</p>
+        <p class="subtle left">Son güncelleme: @ShopHours.ToLocal(Model.UpdatedAt).ToString("dd.MM.yyyy HH:mm")</p>
         <button type="submit" class="btn-warm">Durumu Kaydet</button>
     </div>
 </form>

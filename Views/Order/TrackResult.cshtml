@@ -11,7 +11,7 @@
         <div class="status-hero tone-@Model.StatusTone">
             <small>Güncel durum</small>
             <strong>@Model.StatusText</strong>
-            <span>@Model.CreatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm") itibarıyla</span>
+            <span>@ShopHours.ToLocal(Model.CreatedAt).ToString("dd.MM.yyyy HH:mm") itibarıyla</span>
         </div>
 
         <div class="order-items">

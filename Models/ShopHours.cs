@@ -36,8 +36,30 @@ public static class ShopHours
 
     public static TimeZoneInfo TimeZone => Zone;
 
+    /// <summary>
+    /// UTC zamanı dükkanın saat dilimine (Europe/Istanbul) çevirir.
+    /// Sunucunun kendi saat diliminden (TZ / yerel ayar) bağımsızdır; ekranda tarih/saat
+    /// gösterirken <c>ToLocalTime()</c> yerine bunu kullanın.
+    /// </summary>
     public static DateTime ToLocal(DateTime utc) =>
         TimeZoneInfo.ConvertTimeFromUtc(DateTime.SpecifyKind(utc, DateTimeKind.Utc), Zone);
+
+    /// <summary>Dükkan saat dilimindeki şu anki yıl (footer telif yılı vb.).</summary>
+    public static int CurrentYear => ToLocal(UtcNow).Year;
+
+    /// <summary>
+    /// Dükkan saat diliminde "bugün"ün başlangıcını (00:00) UTC olarak döndürür.
+    /// Veritabanındaki tarihler UTC saklandığı için "bugünkü siparişler" sorguları bunu kullanmalı;
+    /// aksi halde sunucu UTC ise gün sınırı Türkiye saatiyle 03:00'e kayar.
+    /// </summary>
+    public static DateTime StartOfTodayUtc(DateTime utcNow)
+    {
+        var localStart = ToLocal(utcNow).Date;
+
+        return TimeZoneInfo.ConvertTimeToUtc(
+            DateTime.SpecifyKind(localStart, DateTimeKind.Unspecified),
+            Zone);
+    }
 
     public static (TimeOnly Open, TimeOnly Close) GetHours(DayOfWeek day) => Schedule[day];
 
@@ -86,7 +108,9 @@ public static class ShopHours
         return t >= open && t < close;
     }
 
-    private static TimeZoneInfo ResolveZone()
+    public static bool UsedFallbackZone { get; private set; }
+
+    public static TimeZoneInfo ResolveZone()
     {
         foreach (var id in new[] { TimeZoneId, "Turkey Standard Time" })
         {
@@ -102,6 +126,14 @@ public static class ShopHours
             }
         }
 
-        return TimeZoneInfo.Utc;
+        // Sunucuda tzdata yoksa Europe/Istanbul bulunamaz. Türkiye 2016'dan beri sabit UTC+3
+        // (yaz saati uygulaması yok) olduğundan sabit kaydırmalı bölge birebir doğrudur.
+        UsedFallbackZone = true;
+
+        return TimeZoneInfo.CreateCustomTimeZone(
+            "TRT",
+            TimeSpan.FromHours(3),
+            "Türkiye Saati (UTC+3)",
+            "TRT");
     }
 }

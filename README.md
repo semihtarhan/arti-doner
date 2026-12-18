@@ -123,6 +123,21 @@ KVKK onay alanlarına dokunulmadı; bayrak yalnızca sipariş oluşturma ve yön
 değiştirir. Doğrulama kapalıyken bile `IsEmailVerified` yeni siparişlerde `true` yazılır
 (panel/takip sorgularının "onaylanmış sipariş" kapısı olarak kullanılır).
 
+## Saat Dilimi
+
+Tüm tarih/saatler veritabanında **UTC** saklanır; ekranda gösterilirken ve iş kurallarında
+(çalışma saatleri, "bugünkü ciro", masa doluluğu) **her zaman `Europe/Istanbul`** kullanılır:
+
+- `Models/ShopHours.cs`: `ToLocal(utc)` → dükkan saati; `StartOfTodayUtc(utc)` → dükkan gününün
+  başlangıcı (UTC); `CurrentYear`.
+- Görünümlerde `ToLocalTime()` / `DateTime.Now` **kullanılmaz**; bunlar sunucunun kendi saat
+  dilimine (`TZ`) bağlıdır. Render'da `TZ=Europe/Istanbul` ayarlamak artık gerekli değildir
+  (istenirse zararsız kalır).
+- Sunucuda tzdata yoksa `Europe/Istanbul` bulunamazsa sabit **UTC+3**'e (Türkiye yaz saati
+  uygulamıyor) düşülür ve başlangıçta uyarı loglanır.
+
+Yeni bir yerde tarih gösterirken veya "bugün" hesabı yaparken `ShopHours` yardımcılarını kullanın.
+
 ## Çalışma Saatleri ve Sipariş Kapanışı
 
 | Ortam | Davranış | Ayar |

@@ -99,7 +99,8 @@ public class AdminController(
     public async Task<IActionResult> Index(CancellationToken cancellationToken)
     {
         var status = await GetShopStatusAsync(cancellationToken);
-        var todayStart = DateTime.UtcNow.Date;
+        // "Bugün" dükkanın saat dilimine göre (Europe/Istanbul) hesaplanır; sunucu UTC olsa da kaymaz.
+        var todayStart = ShopHours.StartOfTodayUtc(ShopHours.UtcNow);
 
         var orders = await db.PickupOrders
             .AsNoTracking()
@@ -165,7 +166,7 @@ public class AdminController(
             .OrderByDescending(x => x.CreatedAt)
             .ToListAsync(cancellationToken);
 
-        var todayStart = DateTime.UtcNow.Date;
+        var todayStart = ShopHours.StartOfTodayUtc(ShopHours.UtcNow);
         var todayOrders = orders
             .Where(x => x.CreatedAt >= todayStart && x.Status != OrderStatus.Cancelled)
             .ToList();

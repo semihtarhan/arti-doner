@@ -54,7 +54,7 @@
             </div>
         </div>
 
-        <p class="subtle left">Son güncelleme: @Model.StatusUpdatedAt.ToLocalTime().ToString("dd.MM.yyyy HH:mm")</p>
+        <p class="subtle left">Son güncelleme: @ShopHours.ToLocal(Model.StatusUpdatedAt).ToString("dd.MM.yyyy HH:mm")</p>
     </section>
 
     <section class="panel">
@@ -103,7 +103,7 @@
                             <td>@order.ItemCount adet</td>
                             <td class="num">@order.Total.ToString("0.##") ₺</td>
                             <td><span class="badge-tone tone-@order.Status.Tone()">@order.Status.GetDescription()</span></td>
-                            <td>@order.CreatedAt.ToLocalTime().ToString("HH:mm")</td>
+                            <td>@ShopHours.ToLocal(order.CreatedAt).ToString("HH:mm")</td>
                         </tr>
                     }
                 </tbody>
